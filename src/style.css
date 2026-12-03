@@ -1,0 +1,36 @@
+/* cores da paleta academia de garagem e fontes do estilo arcade clássico */
+:root {
+  --bg: #16110e;
+  --panel: #241a14;
+  --accent: #ff8c2a;
+  --second: #ffd23f;
+  --text: #f2e6d6;
+  --floor-a: #1f1712;
+  --floor-b: #2a1f18;
+  --wall: #100c09;
+
+  --font-title: 'Press Start 2P', monospace;
+  --font-text: 'VT323', monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: 21px;
+  line-height: 1.4;
+  -webkit-font-smoothing: none;
+}
