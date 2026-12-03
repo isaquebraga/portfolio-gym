@@ -17,6 +17,7 @@ const showIntro = ref(true)
 </template>
 
 <style scoped>
+/* fundo laranja só pra dar pra ver o buraco do halter abrindo, depois sai */
 .site {
   min-height: 100vh;
   display: grid;
@@ -24,11 +25,12 @@ const showIntro = ref(true)
   gap: 16px;
   text-align: center;
   padding: 24px;
+  background: var(--accent);
+  color: var(--bg);
 }
 .kicker {
   font-family: var(--font-title);
   font-size: 10px;
-  color: var(--accent);
 }
 h1 {
   font-family: var(--font-title);
