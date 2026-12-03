@@ -26,6 +26,14 @@ body {
   height: 100%;
 }
 
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
