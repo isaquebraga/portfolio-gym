@@ -1,0 +1,259 @@
+<script setup lang="ts">
+import { onMounted, onBeforeUnmount, ref } from 'vue'
+import spinSheet from '../assets/sprites/dumbbells_spin.png'
+
+const props = withDefaults(
+  defineProps<{
+    name?: string
+    role?: string
+    /** quanto tempo a tela de entrada fica no mínimo, em ms */
+    minDuration?: number
+  }>(),
+  { name: 'ISAQUE BRAGA', role: 'Desenvolvedor', minDuration: 2600 },
+)
+
+const emit = defineEmits<{ done: [] }>()
+
+const progress = ref(0)
+const leaving = ref(false)
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+let raf = 0
+let doneTimer = 0
+
+function loadImage(src: string) {
+  return new Promise<void>((resolve) => {
+    const img = new Image()
+    img.onload = img.onerror = () => resolve()
+    img.src = src
+  })
+}
+
+onMounted(() => {
+  let assetsReady = false
+  Promise.all([document.fonts.ready, loadImage(spinSheet)]).then(() => (assetsReady = true))
+
+  const duration = reducedMotion ? 800 : props.minDuration
+  const start = performance.now()
+
+  const tick = (now: number) => {
+    const t = Math.min((now - start) / duration, 1)
+    // começa devagar, acelera no meio e freia no final
+    const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
+    // segura em 99 enquanto fontes e sprite não terminaram de carregar
+    progress.value = Math.floor(eased * (assetsReady ? 100 : 99))
+
+    if (t >= 1 && assetsReady) {
+      progress.value = 100
+      leaving.value = true
+      doneTimer = window.setTimeout(() => emit('done'), reducedMotion ? 400 : 1300)
+      return
+    }
+    raf = requestAnimationFrame(tick)
+  }
+  raf = requestAnimationFrame(tick)
+})
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf)
+  clearTimeout(doneTimer)
+})
+</script>
+
+<template>
+  <div
+    class="intro"
+    :class="{ leaving, reduced: reducedMotion }"
+    role="status"
+    aria-live="polite"
+    :aria-label="`Carregando portfólio: ${progress}%`"
+  >
+    <!-- faixa laranja que passa logo atrás da tela escura na saída -->
+    <div class="curtain" aria-hidden="true" />
+
+    <div class="screen">
+      <header class="top">
+        <span>PORTFOLIO GYM</span>
+        <span class="blink">AQUECENDO...</span>
+      </header>
+
+      <div class="spinner" :style="{ backgroundImage: `url(${spinSheet})` }" aria-hidden="true" />
+
+      <footer class="bottom">
+        <div class="who">
+          <h1 class="name" :aria-label="name">
+            <span
+              v-for="(ch, i) in name"
+              :key="i"
+              class="char"
+              :style="{ animationDelay: `${150 + i * 45}ms` }"
+              aria-hidden="true"
+              >{{ ch === ' ' ? ' ' : ch }}</span
+            >
+          </h1>
+          <p class="role">{{ role }}</p>
+        </div>
+        <div class="counter" aria-hidden="true">{{ Math.max(progress, 1) }}%</div>
+      </footer>
+
+      <div class="bar" aria-hidden="true">
+        <div class="fill" :style="{ transform: `scaleX(${progress / 100})` }" />
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.screen,
+.curtain {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.9s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.curtain {
+  background: var(--accent);
+  transition-delay: 0.15s;
+}
+
+.screen {
+  background: var(--bg);
+  pointer-events: auto;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: clamp(16px, 3vw, 40px);
+}
+
+.leaving .screen,
+.leaving .curtain {
+  transform: translateY(-100%);
+}
+
+/* com "reduzir movimento" ligado: só some, sem deslizar */
+.reduced .curtain {
+  display: none;
+}
+.reduced .screen {
+  transition: opacity 0.4s;
+}
+.reduced.leaving .screen {
+  transform: none;
+  opacity: 0;
+}
+
+/* topo */
+.top {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-title);
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text);
+  opacity: 0.55;
+}
+.blink {
+  color: var(--accent);
+  animation: blink 1s steps(2, start) infinite;
+}
+
+/* halteres girando: sprite de 8 quadros (64x64 cada) */
+.spinner {
+  --scale: 4;
+  --frame: calc(64px * var(--scale));
+  place-self: center;
+  width: var(--frame);
+  height: var(--frame);
+  background-repeat: no-repeat;
+  background-size: calc(var(--frame) * 8) var(--frame);
+  image-rendering: pixelated;
+  animation: spin 0.8s steps(8) infinite;
+}
+
+/* rodapé: nome à esquerda, contador à direita */
+.bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+.name {
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: clamp(22px, 5.5vw, 72px);
+  line-height: 1.1;
+  color: var(--text);
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+}
+.char {
+  display: inline-block;
+  transform: translateY(110%);
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.role {
+  font-size: clamp(20px, 2vw, 28px);
+  color: var(--accent);
+  margin-top: 6px;
+}
+.counter {
+  font-family: var(--font-title);
+  font-size: clamp(14px, 2.2vw, 28px);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* barra de progresso fininha no pé da tela */
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: var(--panel);
+}
+.fill {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+@media (max-width: 600px) {
+  .spinner {
+    --scale: 3;
+  }
+}
+
+@keyframes spin {
+  to {
+    background-position-x: calc(var(--frame) * -8);
+  }
+}
+@keyframes rise {
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 1.6s;
+  }
+  .char {
+    animation: none;
+    transform: none;
+  }
+}
+</style>
