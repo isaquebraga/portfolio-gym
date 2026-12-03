@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 7 32 19" shape-rendering="crispEdges">
+  <!-- silhueta de um halter em pixel, o centro da barra fica no centro do desenho -->
+  <rect x="0" y="12" width="32" height="9"/>
+  <rect x="3" y="7" width="7" height="19"/>
+  <rect x="2" y="8" width="9" height="17"/>
+  <rect x="1" y="11" width="10" height="11"/>
+  <rect x="23" y="7" width="7" height="19"/>
+  <rect x="22" y="8" width="9" height="17"/>
+  <rect x="22" y="11" width="10" height="11"/>
+</svg>

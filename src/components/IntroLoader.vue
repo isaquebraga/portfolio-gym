@@ -46,7 +46,7 @@ onMounted(() => {
     if (t >= 1 && assetsReady) {
       progress.value = 100
       leaving.value = true
-      doneTimer = window.setTimeout(() => emit('done'), reducedMotion ? 400 : 1300)
+      doneTimer = window.setTimeout(() => emit('done'), reducedMotion ? 400 : 1750)
       return
     }
     raf = requestAnimationFrame(tick)
@@ -68,9 +68,6 @@ onBeforeUnmount(() => {
     aria-live="polite"
     :aria-label="`Carregando portfólio: ${progress}%`"
   >
-    <!-- faixa laranja que passa logo atrás da tela escura na saída -->
-    <div class="curtain" aria-hidden="true" />
-
     <div class="screen">
       <header class="top">
         <span>PORTFOLIO GYM</span>
@@ -111,40 +108,88 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-.screen,
-.curtain {
+.screen {
   position: absolute;
   inset: 0;
-  transition: transform 0.9s cubic-bezier(0.76, 0, 0.24, 1);
-}
-
-.curtain {
-  background: var(--accent);
-  transition-delay: 0.15s;
-}
-
-.screen {
   background: var(--bg);
   pointer-events: auto;
   display: grid;
   grid-template-rows: auto 1fr auto;
   padding: clamp(16px, 3vw, 40px);
+  overflow: hidden;
 }
 
-.leaving .screen,
-.leaving .curtain {
-  transform: translateY(-100%);
+/* saída: o texto e os halteres somem, aí abre um buraco com formato de halter
+   no meio da tela e ele vai crescendo até mostrar o site inteiro */
+.top,
+.bottom,
+.bar {
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+.leaving .top {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+.leaving .bottom,
+.leaving .bar {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.leaving .spinner {
+  transform: scale(0.4);
+  opacity: 0;
+  transition:
+    transform 0.3s ease-in,
+    opacity 0.3s ease-in;
+}
+.leaving .screen {
+  pointer-events: none;
+  /* a tela inteira menos o halter, por isso o exclude */
+  -webkit-mask:
+    linear-gradient(#000 0 0),
+    url('../assets/hole-dumbbell.svg') center / 0 auto no-repeat;
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0),
+    url('../assets/hole-dumbbell.svg') center / 0 auto no-repeat;
+  mask-composite: exclude;
+  animation: hole 1.4s 0.3s forwards;
 }
 
-/* com "reduzir movimento" ligado: só some, sem deslizar */
-.reduced .curtain {
-  display: none;
+@keyframes hole {
+  0% {
+    -webkit-mask-size: 100% 100%, 0 auto;
+    mask-size: 100% 100%, 0 auto;
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  /* aparece do tamanho dos halteres, com um pulinho */
+  25% {
+    -webkit-mask-size: 100% 100%, 34vmin auto;
+    mask-size: 100% 100%, 34vmin auto;
+  }
+  /* segura um instante antes de crescer */
+  40% {
+    -webkit-mask-size: 100% 100%, 34vmin auto;
+    mask-size: 100% 100%, 34vmin auto;
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  /* a barra do halter tem uns 28% da altura, então precisa ficar enorme pra cobrir a tela */
+  100% {
+    -webkit-mask-size: 100% 100%, 450vmax auto;
+    mask-size: 100% 100%, 450vmax auto;
+  }
 }
+
+/* com "reduzir movimento" ligado não tem buraco crescendo, a tela só some */
 .reduced .screen {
   transition: opacity 0.4s;
 }
 .reduced.leaving .screen {
-  transform: none;
+  -webkit-mask: none;
+  mask: none;
+  animation: none;
   opacity: 0;
 }
 
