@@ -45,6 +45,7 @@ let ondeEstou: AparelhoId | null = null
 let lado: Lado = 'frente'
 let dir: Dir = 'baixo'
 let andouDesde = 0
+let parouDesde = 0
 let raf = 0
 let sprites = new Map<string, HTMLImageElement>()
 
@@ -233,6 +234,8 @@ function loop(agora: number) {
 
   if (andando && !andouDesde) andouDesde = agora
   if (!andando) andouDesde = 0
+  if (!andando && !parouDesde) parouDesde = agora
+  if (andando) parouDesde = 0
   const [bx, by] = posAgora(agora)
   // ciclo de 4 quadros que continua de um passo pro outro sem resetar
   const quadro = andando ? Math.floor((agora - andouDesde) / 95) % 4 : 0
@@ -241,7 +244,7 @@ function loop(agora: number) {
   const ctx = canvas.value?.getContext('2d')
   if (ctx)
     desenhar(ctx, sprites, {
-      boneco: { x: bx, y: by, lado, dir, andando, andandoHa: andouDesde ? agora - andouDesde : 0, quadro, respira },
+      boneco: { x: bx, y: by, lado, dir, andando, andandoHa: andouDesde ? agora - andouDesde : 0, paradoHa: parouDesde ? agora - parouDesde : 0, quadro, respira },
       ativo: props.ativo,
       hover: hover.value,
       vistos: props.vistos,

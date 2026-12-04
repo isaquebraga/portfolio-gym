@@ -411,7 +411,7 @@ function etiqueta(ctx: Ctx, texto: string, cx: number, ty: number, estilo: 'ativ
 }
 
 export interface Cena {
-  boneco: { x: number; y: number; lado: Lado; dir: Dir; andando: boolean; andandoHa: number; quadro: number; respira: number }
+  boneco: { x: number; y: number; lado: Lado; dir: Dir; andando: boolean; andandoHa: number; paradoHa: number; quadro: number; respira: number }
   ativo: AparelhoId | null
   hover: AparelhoId | null
   vistos: AparelhoId[]
