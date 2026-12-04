@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import spinSheet from '../assets/sprites/dumbbells_spin.png'
+import { ui } from '../i18n'
 
 const props = withDefaults(
   defineProps<{
     name?: string
-    role?: string
     /** quanto tempo a tela de entrada fica no mínimo, em ms */
     minDuration?: number
   }>(),
-  { name: 'ISAQUE BRAGA', role: 'Desenvolvedor', minDuration: 2600 },
+  { name: 'ISAQUE BRAGA', minDuration: 2600 },
 )
 
 const emit = defineEmits<{ done: [] }>()
@@ -66,12 +66,12 @@ onBeforeUnmount(() => {
     :class="{ leaving, reduced: reducedMotion }"
     role="status"
     aria-live="polite"
-    :aria-label="`Carregando portfólio: ${progress}%`"
+    :aria-label="ui.carregando(progress)"
   >
     <div class="screen">
       <header class="top">
         <span>PORTFOLIO GYM</span>
-        <span class="blink">AQUECENDO...</span>
+        <span class="blink">{{ ui.aquecendo }}</span>
       </header>
 
       <div class="spinner" :style="{ backgroundImage: `url(${spinSheet})` }" aria-hidden="true" />
@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
               >{{ ch === ' ' ? ' ' : ch }}</span
             >
           </h1>
-          <p class="role">{{ role }}</p>
+          <p class="role">{{ ui.cargoCurto }}</p>
         </div>
         <div class="counter" aria-hidden="true">{{ Math.max(progress, 1) }}%</div>
       </footer>
