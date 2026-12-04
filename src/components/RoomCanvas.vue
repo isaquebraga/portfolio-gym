@@ -234,8 +234,9 @@ function loop(agora: number) {
 
   if (andando && !andouDesde) andouDesde = agora
   if (!andando) andouDesde = 0
-  if (!andando && !parouDesde) parouDesde = agora
-  if (andando) parouDesde = 0
+  // em cima de aparelho ele só respira, o alongamento é só no meio da sala
+  if (!andando && !ondeEstou && !parouDesde) parouDesde = agora
+  if (andando || ondeEstou) parouDesde = 0
   const [bx, by] = posAgora(agora)
   // ciclo de 4 quadros que continua de um passo pro outro sem resetar
   const quadro = andando ? Math.floor((agora - andouDesde) / 95) % 4 : 0
