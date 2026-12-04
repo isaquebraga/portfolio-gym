@@ -15,39 +15,6 @@ export const aparelhosEn: Aparelho[] = [
     ],
   },
   {
-    id: 'habilidades',
-    nome: 'DUMBBELLS',
-    secao: 'Skills',
-    frase: 'what I train',
-    grupos: [
-      { titulo: 'Main workout', itens: ['Laravel', 'Vue.js', 'PHP', 'JavaScript', 'MySQL'], destaque: true },
-      { titulo: 'Front-end and mobile', itens: ['HTML5', 'CSS3', 'React', 'React Native', 'Figma'] },
-      { titulo: 'Back-end and data', itens: ['REST APIs', 'Node.js', 'Python', 'Java', 'SQL', 'SQLite'] },
-      { titulo: 'Tools', itens: ['Git', 'GitHub', 'Docker'] },
-      { titulo: 'Languages', itens: ['Portuguese (native)', 'English (professional)', 'Spanish (basic)'] },
-    ],
-  },
-  {
-    id: 'carreira',
-    nome: 'TREADMILL',
-    secao: 'Career',
-    frase: "the miles I've run",
-    etapas: [
-      {
-        periodo: 'jan 2026 to now',
-        titulo: 'Full Stack Development Intern',
-        lugar: 'SEFAZ, Maceió City Hall',
-        texto: 'I work on web systems that modernize tax processes, using Laravel, Vue, REST APIs and MySQL.',
-      },
-      {
-        periodo: 'oct 2022 to jan 2023',
-        titulo: 'Web Development Intern',
-        lugar: 'CINFO, IFAL',
-        texto: "I designed the Computing Department's website in Figma and started building it with HTML, CSS and JavaScript.",
-      },
-    ],
-  },
-  {
     id: 'educacao',
     nome: 'PLATES',
     secao: 'Education',
@@ -76,6 +43,39 @@ export const aparelhosEn: Aparelho[] = [
         itens: ['Databases · IFRS', 'Computer Science with Python · USP', 'Python · Curso em Vídeo', 'Git and GitHub · DIO'],
       },
       { titulo: 'Languages', itens: ['Intensive English · IBL'] },
+    ],
+  },
+  {
+    id: 'carreira',
+    nome: 'TREADMILL',
+    secao: 'Career',
+    frase: "the miles I've run",
+    etapas: [
+      {
+        periodo: 'jan 2026 to now',
+        titulo: 'Full Stack Development Intern',
+        lugar: 'SEFAZ, Maceió City Hall',
+        texto: 'I work on web systems that modernize tax processes, using Laravel, Vue, REST APIs and MySQL.',
+      },
+      {
+        periodo: 'oct 2022 to jan 2023',
+        titulo: 'Web Development Intern',
+        lugar: 'CINFO, IFAL',
+        texto: "I designed the Computing Department's website in Figma and started building it with HTML, CSS and JavaScript.",
+      },
+    ],
+  },
+  {
+    id: 'habilidades',
+    nome: 'DUMBBELLS',
+    secao: 'Skills',
+    frase: 'what I train',
+    grupos: [
+      { titulo: 'Main workout', itens: ['Laravel', 'Vue.js', 'PHP', 'JavaScript', 'MySQL'], destaque: true },
+      { titulo: 'Front-end and mobile', itens: ['HTML5', 'CSS3', 'React', 'React Native', 'Figma'] },
+      { titulo: 'Back-end and data', itens: ['REST APIs', 'Node.js', 'Python', 'Java', 'SQL', 'SQLite'] },
+      { titulo: 'Tools', itens: ['Git', 'GitHub', 'Docker'] },
+      { titulo: 'Languages', itens: ['Portuguese (native)', 'English (professional)', 'Spanish (basic)'] },
     ],
   },
   {

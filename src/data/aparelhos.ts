@@ -58,39 +58,6 @@ export const aparelhosPt: Aparelho[] = [
     ],
   },
   {
-    id: 'habilidades',
-    nome: 'HALTERES',
-    secao: 'Habilidades',
-    frase: 'o que eu treino',
-    grupos: [
-      { titulo: 'Treino principal', itens: ['Laravel', 'Vue.js', 'PHP', 'JavaScript', 'MySQL'], destaque: true },
-      { titulo: 'Front-end e mobile', itens: ['HTML5', 'CSS3', 'React', 'React Native', 'Figma'] },
-      { titulo: 'Back-end e dados', itens: ['APIs REST', 'Node.js', 'Python', 'Java', 'SQL', 'SQLite'] },
-      { titulo: 'Ferramentas', itens: ['Git', 'GitHub', 'Docker'] },
-      { titulo: 'Idiomas', itens: ['Português nativo', 'Inglês profissional', 'Espanhol básico'] },
-    ],
-  },
-  {
-    id: 'carreira',
-    nome: 'ESTEIRA',
-    secao: 'Carreira',
-    frase: 'os quilômetros que eu já corri',
-    etapas: [
-      {
-        periodo: 'jan 2026 até hoje',
-        titulo: 'Estagiário de Desenvolvimento Full Stack',
-        lugar: 'SEFAZ, Prefeitura de Maceió',
-        texto: 'Trabalho em sistemas web que modernizam processos fiscais, com Laravel, Vue, APIs REST e MySQL.',
-      },
-      {
-        periodo: 'out 2022 a jan 2023',
-        titulo: 'Estagiário de Desenvolvimento Web',
-        lugar: 'CINFO, IFAL',
-        texto: 'Desenhei no Figma e comecei a implementar o site da Coordenação de Informática, com HTML, CSS e JavaScript.',
-      },
-    ],
-  },
-  {
     id: 'educacao',
     nome: 'ANILHAS',
     secao: 'Educação',
@@ -119,6 +86,39 @@ export const aparelhosPt: Aparelho[] = [
         itens: ['Banco de Dados · IFRS', 'Ciência da Computação com Python · USP', 'Python · Curso em Vídeo', 'Git e GitHub · DIO'],
       },
       { titulo: 'Idiomas', itens: ['Inglês intensivo · IBL'] },
+    ],
+  },
+  {
+    id: 'carreira',
+    nome: 'ESTEIRA',
+    secao: 'Carreira',
+    frase: 'os quilômetros que eu já corri',
+    etapas: [
+      {
+        periodo: 'jan 2026 até hoje',
+        titulo: 'Estagiário de Desenvolvimento Full Stack',
+        lugar: 'SEFAZ, Prefeitura de Maceió',
+        texto: 'Trabalho em sistemas web que modernizam processos fiscais, com Laravel, Vue, APIs REST e MySQL.',
+      },
+      {
+        periodo: 'out 2022 a jan 2023',
+        titulo: 'Estagiário de Desenvolvimento Web',
+        lugar: 'CINFO, IFAL',
+        texto: 'Desenhei no Figma e comecei a implementar o site da Coordenação de Informática, com HTML, CSS e JavaScript.',
+      },
+    ],
+  },
+  {
+    id: 'habilidades',
+    nome: 'HALTERES',
+    secao: 'Habilidades',
+    frase: 'o que eu treino',
+    grupos: [
+      { titulo: 'Treino principal', itens: ['Laravel', 'Vue.js', 'PHP', 'JavaScript', 'MySQL'], destaque: true },
+      { titulo: 'Front-end e mobile', itens: ['HTML5', 'CSS3', 'React', 'React Native', 'Figma'] },
+      { titulo: 'Back-end e dados', itens: ['APIs REST', 'Node.js', 'Python', 'Java', 'SQL', 'SQLite'] },
+      { titulo: 'Ferramentas', itens: ['Git', 'GitHub', 'Docker'] },
+      { titulo: 'Idiomas', itens: ['Português nativo', 'Inglês profissional', 'Espanhol básico'] },
     ],
   },
   {
