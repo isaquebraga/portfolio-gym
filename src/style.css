@@ -26,12 +26,20 @@ body {
   height: 100%;
 }
 
+/* cursores em pixel art, o número depois da imagem é a ponta que clica */
+html {
+  cursor: url('./assets/cursor/seta.png') 0 0, auto;
+}
+a,
+button {
+  cursor: url('./assets/cursor/mao.png') 9 0, pointer;
+}
+
 button {
   font: inherit;
   color: inherit;
   background: none;
   border: 0;
-  cursor: pointer;
 }
 
 body {
