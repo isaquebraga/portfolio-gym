@@ -19,6 +19,8 @@ let mestre: GainNode
 let musica: GainNode
 let efeitos: GainNode
 let ruido: AudioBuffer
+// relógio que agenda as notas da música
+let relogio = 0
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 // volume da música de fundo, baixinho pra ficar só de ambiente
@@ -47,12 +49,27 @@ function montar() {
   const d = ruido.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
 
-  // aba escondida não precisa ficar tocando
-  document.addEventListener('visibilitychange', () => {
-    if (!ctx) return
-    if (document.hidden) ctx.suspend()
-    else if (somLigado.value) ctx.resume()
-  })
+  document.addEventListener('visibilitychange', trocouAba)
+}
+
+// aba escondida não precisa ficar tocando
+function trocouAba() {
+  if (!ctx) return
+  if (document.hidden) ctx.suspend()
+  else if (somLigado.value) ctx.resume()
+}
+
+// no npm run dev, quando esse arquivo é salvo o vite carrega uma cópia nova dele sem recarregar a página
+// e o áudio da cópia antiga continua tocando junto, então cada cópia nova desliga a anterior
+// (o dispose do vite não serve aqui porque quem é trocado são os componentes que importam esse arquivo)
+if (import.meta.hot) {
+  const w = window as unknown as { __desligarSom?: () => void }
+  w.__desligarSom?.()
+  w.__desligarSom = () => {
+    clearInterval(relogio)
+    document.removeEventListener('visibilitychange', trocouAba)
+    ctx?.close()
+  }
 }
 
 // a música só entra quando a sala aparece, durante o carregamento fica só o som da barra
@@ -174,7 +191,7 @@ function tocarMusica() {
   musica.gain.setValueAtTime(0, ctx.currentTime)
   musica.gain.linearRampToValueAtTime(VOL_MUSICA, ctx.currentTime + 2)
   agendar()
-  window.setInterval(agendar, 50)
+  relogio = window.setInterval(agendar, 50)
 }
 
 // ---------- efeitos ----------
