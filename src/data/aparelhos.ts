@@ -1,9 +1,12 @@
-// conteúdo de cada aparelho da academia, é o que aparece no painel do terminal
-// o texto vem do meu currículo, resumido (sem cursos e sem telefone)
+// conteúdo de cada aparelho da academia em português, é o que aparece no painel
+// o texto vem do meu currículo, resumido (sem telefone). a versão em inglês fica em aparelhos.en.ts
+
+import type { IconePixel } from './iconesPixel'
 
 export interface Link {
   label: string
   href: string
+  icone?: IconePixel
 }
 
 export interface Projeto {
@@ -23,10 +26,12 @@ export interface Etapa {
 export interface Grupo {
   titulo: string
   itens: string[]
+  // grupo da stack principal, aparece com as tags preenchidas
+  destaque?: true
 }
 
 export interface Aparelho {
-  id: 'projetos' | 'carreira' | 'habilidades' | 'sobre' | 'contato'
+  id: 'projetos' | 'carreira' | 'educacao' | 'habilidades' | 'sobre' | 'contato'
   nome: string
   secao: string
   frase: string
@@ -34,23 +39,35 @@ export interface Aparelho {
   projetos?: Projeto[]
   etapas?: Etapa[]
   grupos?: Grupo[]
+  // cursos complementares por categoria, ficam num bloco separado da linha do tempo
+  cursos?: Grupo[]
   links?: Link[]
 }
 
-export const aparelhos: Aparelho[] = [
+export const aparelhosPt: Aparelho[] = [
   {
-    id: 'projetos',
-    nome: 'SUPINO',
-    secao: 'Projetos',
-    frase: 'o peso que eu já levantei',
-    projetos: [
-      {
-        nome: 'Sefaz é Massa!',
-        descricao:
-          'Plataforma sobre os impostos municipais de Maceió, com área pública e painel administrativo. Back-end em Laravel 12 com login e três perfis de acesso, front-end em Vue 3 e deploy automatizado com Docker.',
-        tags: ['laravel', 'vue', 'sqlite', 'docker'],
-        link: { label: 'ver no github', href: 'https://github.com/isaquebraga/sefaz-eh-massa' },
-      },
+    id: 'sobre',
+    nome: 'SACO',
+    secao: 'Sobre mim',
+    frase: 'quem tá treinando aqui',
+    texto: [
+      'Prazer, eu sou o Isaque! Sou desenvolvedor full stack aqui de Maceió.',
+      'Gosto de construir aplicações completas, do banco de dados até a tela, e a parte das telas é a que mais me diverte. No dia a dia trabalho principalmente com Laravel e Vue.',
+      'Hoje faço estágio na SEFAZ e curso Sistemas de Informação no IFAL.',
+      'Como todo bom nerd, nas horas vagas eu gosto de assistir anime, jogar (principalmente Valorant e LoL) e treinar. Foi juntando essas duas últimas que nasceu essa academia.',
+    ],
+  },
+  {
+    id: 'habilidades',
+    nome: 'HALTERES',
+    secao: 'Habilidades',
+    frase: 'o que eu treino',
+    grupos: [
+      { titulo: 'Treino principal', itens: ['Laravel', 'Vue.js', 'PHP', 'JavaScript', 'MySQL'], destaque: true },
+      { titulo: 'Front-end e mobile', itens: ['HTML5', 'CSS3', 'React', 'React Native', 'Figma'] },
+      { titulo: 'Back-end e dados', itens: ['APIs REST', 'Node.js', 'Python', 'Java', 'SQL', 'SQLite'] },
+      { titulo: 'Ferramentas', itens: ['Git', 'GitHub', 'Docker'] },
+      { titulo: 'Idiomas', itens: ['Português nativo', 'Inglês profissional', 'Espanhol básico'] },
     ],
   },
   {
@@ -66,6 +83,20 @@ export const aparelhos: Aparelho[] = [
         texto: 'Trabalho em sistemas web que modernizam processos fiscais, com Laravel, Vue, APIs REST e MySQL.',
       },
       {
+        periodo: 'out 2022 a jan 2023',
+        titulo: 'Estagiário de Desenvolvimento Web',
+        lugar: 'CINFO, IFAL',
+        texto: 'Desenhei no Figma e comecei a implementar o site da Coordenação de Informática, com HTML, CSS e JavaScript.',
+      },
+    ],
+  },
+  {
+    id: 'educacao',
+    nome: 'ANILHAS',
+    secao: 'Educação',
+    frase: 'a base do treino',
+    etapas: [
+      {
         periodo: '2024 a 2028',
         titulo: 'Bacharelado em Sistemas de Informação',
         lugar: 'IFAL',
@@ -78,40 +109,50 @@ export const aparelhos: Aparelho[] = [
         texto: 'Ensino médio integrado ao curso técnico.',
       },
     ],
-  },
-  {
-    id: 'habilidades',
-    nome: 'HALTERES',
-    secao: 'Habilidades',
-    frase: 'o que eu treino',
-    grupos: [
-      { titulo: 'Linguagens', itens: ['JavaScript', 'PHP', 'Python', 'Java', 'SQL', 'HTML5', 'CSS3'] },
-      { titulo: 'Frameworks e bibliotecas', itens: ['Vue.js', 'Laravel', 'React', 'React Native', 'Node.js'] },
-      { titulo: 'Bancos e ferramentas', itens: ['MySQL', 'SQLite', 'APIs REST', 'Git', 'GitHub', 'Docker', 'Figma'] },
-      { titulo: 'Idiomas', itens: ['Português nativo', 'Inglês profissional', 'Espanhol básico'] },
+    cursos: [
+      {
+        titulo: 'Desenvolvimento',
+        itens: ['Programador de Dispositivos Móveis · IFNMG', 'React Native · IFAL', 'Tecnologias para Aplicações Web · Unopar'],
+      },
+      {
+        titulo: 'Dados e fundamentos',
+        itens: ['Banco de Dados · IFRS', 'Ciência da Computação com Python · USP', 'Python · Curso em Vídeo', 'Git e GitHub · DIO'],
+      },
+      { titulo: 'Idiomas', itens: ['Inglês intensivo · IBL'] },
     ],
   },
   {
-    id: 'sobre',
-    nome: 'SACO',
-    secao: 'Sobre mim',
-    frase: 'quem tá treinando aqui',
-    texto: [
-      'Prazer, eu sou o Isaque! Sou desenvolvedor full stack aqui de Maceió.',
-      'Gosto de construir aplicações completas, do banco de dados até a tela, principalmente com Laravel e Vue.',
-      'Hoje faço estágio na SEFAZ e curso Sistemas de Informação no IFAL.',
+    id: 'projetos',
+    nome: 'SUPINO',
+    secao: 'Projetos',
+    frase: 'o peso que eu já levantei',
+    projetos: [
+      {
+        nome: 'Sefaz é Massa!',
+        descricao:
+          'Plataforma sobre os impostos municipais de Maceió, com área pública e painel administrativo. Back-end em Laravel 12 com login e três perfis de acesso, front-end em Vue 3 e deploy automatizado com Docker.',
+        tags: ['laravel', 'vue', 'sqlite', 'docker'],
+        link: { label: 'ver no github', href: 'https://github.com/isaquebraga/sefaz-eh-massa' },
+      },
+      {
+        nome: 'Portfolio Gym',
+        descricao:
+          'Esse site aqui! Meu portfólio em forma de joguinho: uma academia de garagem isométrica desenhada em canvas, com um boneco em pixel art que anda pelas setas ou pelo clique e mostra uma parte do meu currículo em cada aparelho. Feito com Vue 3, TypeScript e Vite.',
+        tags: ['vue', 'typescript', 'vite', 'canvas'],
+        link: { label: 'ver no github', href: 'https://github.com/isaquebraga/portfolio-gym' },
+      },
     ],
   },
   {
     id: 'contato',
-    nome: 'RECEPÇÃO',
+    nome: 'CORREIO',
     secao: 'Contato',
     frase: 'fala comigo',
-    texto: ['Tô procurando uma vaga de desenvolvedor full stack júnior, pode ser presencial, híbrido ou remoto.'],
+    texto: ['Seja pra uma oportunidade, um projeto ou uma partidinha de Valorant, é só me chamar. Tô sempre online.'],
     links: [
-      { label: 'isaquesouzabraga@gmail.com', href: 'mailto:isaquesouzabraga@gmail.com' },
-      { label: 'linkedin.com/in/isaque-braga', href: 'https://linkedin.com/in/isaque-braga' },
-      { label: 'github.com/isaquebraga', href: 'https://github.com/isaquebraga' },
+      { label: 'isaquesouzabraga@gmail.com', href: 'mailto:isaquesouzabraga@gmail.com', icone: 'email' },
+      { label: 'linkedin.com/in/isaque-braga', href: 'https://linkedin.com/in/isaque-braga', icone: 'linkedin' },
+      { label: 'github.com/isaquebraga', href: 'https://github.com/isaquebraga', icone: 'github' },
     ],
   },
 ]
