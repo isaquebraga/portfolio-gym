@@ -256,11 +256,17 @@ function portao(ctx: Ctx, agora: number) {
   }
 }
 
+// o neon falha duas vezes seguidas a cada ~4s, o som do zumbido usa a mesma conta
+export function letreiroApagado(agora: number) {
+  const q = Math.floor(agora / 80) % 53
+  return q === 0 || q === 2
+}
+
 // letreiro neon numa placa presa na parede da esquerda, com uma piscada de vez em quando
 function letreiro(ctx: Ctx, agora: number) {
   const larg = 104
   const alt = 50
-  const pisca = Math.floor(agora / 80) % 53 === 0 || Math.floor(agora / 80) % 53 === 2
+  const pisca = letreiroApagado(agora)
   const topo = iso(0, 6.6)
 
   naParede(ctx, 'esq', [topo[0], topo[1] - 108], () => {

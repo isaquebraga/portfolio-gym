@@ -10,6 +10,7 @@ import {
   desenhar,
   entrada,
   inicio,
+  letreiroApagado,
   pecaDoAparelho,
   pecaNoPonto,
   telaParaTile,
@@ -19,6 +20,7 @@ import {
 } from '../game/sala'
 import type { Lado } from '../game/boneco'
 import type { Dir } from '../game/folhaBoneco'
+import { somLetreiro, somPasso } from '../game/som'
 import { nomes, ui } from '../i18n'
 
 const props = defineProps<{ ativo: AparelhoId | null; vistos: AparelhoId[]; pronto: boolean }>()
@@ -46,6 +48,10 @@ let lado: Lado = 'frente'
 let dir: Dir = 'baixo'
 let andouDesde = 0
 let parouDesde = 0
+// pra tocar o som só na virada: passo novo ou neon apagando
+let ultimoPe = -1
+let neonApagado = false
+let ultimaFalha = 0
 let raf = 0
 let sprites = new Map<string, HTMLImageElement>()
 
@@ -241,6 +247,18 @@ function loop(agora: number) {
   // ciclo de 4 quadros que continua de um passo pro outro sem resetar
   const quadro = andando ? Math.floor((agora - andouDesde) / 95) % 4 : 0
   const respira = Math.floor(agora / 700) % 2
+
+  // o pé bate no chão a cada 4 quadros do passo da folha (70ms cada)
+  const pe = andando ? Math.floor((agora - andouDesde) / 280) : -1
+  if (pe !== ultimoPe && pe >= 0) somPasso()
+  ultimoPe = pe
+  const apagado = letreiroApagado(agora)
+  // só na primeira apagada de cada falha, a segunda já tá dentro do mesmo som
+  if (apagado && !neonApagado && agora - ultimaFalha > 1000) {
+    ultimaFalha = agora
+    somLetreiro()
+  }
+  neonApagado = apagado
 
   const ctx = canvas.value?.getContext('2d')
   if (ctx)

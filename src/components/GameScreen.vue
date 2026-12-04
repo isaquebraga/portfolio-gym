@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import RoomCanvas from './RoomCanvas.vue'
 import TerminalPanel from './TerminalPanel.vue'
 import { aparelhos, escolherIdioma, idioma, idiomas, textos, ui, type Idioma } from '../i18n'
 import type { AparelhoId, Direcao } from '../game/sala'
+import { alternarSom, destravar, somConcluido, somLigado, somTreino } from '../game/som'
 import beltIcon from '../assets/icons/championship_belt.png'
 import flagBr from '../assets/flags/br.png'
 import flagUs from '../assets/flags/us.png'
@@ -32,6 +33,7 @@ function mostrar(id: AparelhoId) {
   vistos.value.push(id)
   const a = aparelhos.value.find((x) => x.id === id)!
   campeao.value = vistos.value.length === total
+  if (campeao.value) somConcluido()
   avisar(campeao.value ? `${ui.value.completo} ${total}/${total}` : ui.value.maisUm(a.secao.toUpperCase()))
 }
 
@@ -43,8 +45,20 @@ function avisar(msg: string) {
 
 function chegou(id: AparelhoId | null) {
   ativo.value = id
-  if (id) mostrar(id)
+  if (!id) return
+  somTreino()
+  mostrar(id)
 }
+
+// o navegador só libera o áudio depois de um clique ou tecla, aí a música começa
+onMounted(() => {
+  window.addEventListener('pointerdown', destravar)
+  window.addEventListener('keydown', destravar)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('pointerdown', destravar)
+  window.removeEventListener('keydown', destravar)
+})
 
 // pelo menu o boneco vai andando até lá e a seção abre quando ele chega
 function escolher(id: AparelhoId) {
@@ -78,19 +92,36 @@ const setas: { label: string; d: Direcao }[] = [
         </div>
       </header>
 
-      <!-- troca de idioma, a bandeira em uso fica acesa -->
-      <div class="idiomas" role="group" :aria-label="ui.idioma">
+      <div class="cantos">
+        <!-- liga e desliga música e efeitos juntos, a escolha fica salva -->
         <button
-          v-for="i in idiomas"
-          :key="i"
-          :class="{ on: i === idioma }"
-          :aria-pressed="i === idioma"
-          :title="textos[i].nomeIdioma"
-          :aria-label="textos[i].nomeIdioma"
-          @click="escolherIdioma(i)"
+          class="som"
+          :class="{ on: somLigado }"
+          :aria-pressed="somLigado"
+          :title="somLigado ? ui.desligarSom : ui.ligarSom"
+          :aria-label="somLigado ? ui.desligarSom : ui.ligarSom"
+          @click="alternarSom"
         >
-          <img :src="bandeiras[i]" alt="" />
+          <svg viewBox="0 0 11 8" aria-hidden="true">
+            <path d="M0 2h2v4H0zM2 2h1v4H2zM3 1h1v6H3zM4 0h1v8H4z" />
+            <path v-if="somLigado" d="M6 3h1v2H6zM8 1h1v1H8zM9 2h1v4H9zM8 6h1v1H8z" />
+            <path v-else d="M6 2h1v1H6zM7 3h1v2H7zM8 2h1v1H8zM6 5h1v1H6zM8 5h1v1H8z" />
+          </svg>
         </button>
+        <!-- troca de idioma, a bandeira em uso fica acesa -->
+        <div class="idiomas" role="group" :aria-label="ui.idioma">
+          <button
+            v-for="i in idiomas"
+            :key="i"
+            :class="{ on: i === idioma }"
+            :aria-pressed="i === idioma"
+            :title="textos[i].nomeIdioma"
+            :aria-label="textos[i].nomeIdioma"
+            @click="escolherIdioma(i)"
+          >
+            <img :src="bandeiras[i]" alt="" />
+          </button>
+        </div>
       </div>
 
       <Transition name="toast">
@@ -187,15 +218,19 @@ const setas: { label: string; d: Direcao }[] = [
   border-color: var(--second);
 }
 
-/* troca de idioma no canto de cima, a bandeira apagada é a que não tá em uso */
-.idiomas {
+/* som e troca de idioma no canto de cima, a bandeira apagada é a que não tá em uso */
+.cantos {
   position: absolute;
   top: 20px;
   right: 24px;
   display: flex;
+  gap: 14px;
+}
+.idiomas {
+  display: flex;
   gap: 6px;
 }
-.idiomas button {
+.cantos button {
   display: block;
   padding: 3px;
   background: var(--panel);
@@ -211,6 +246,21 @@ const setas: { label: string; d: Direcao }[] = [
 }
 .idiomas button.on {
   border-color: var(--accent);
+}
+/* botão do som, do mesmo tamanho das bandeiras */
+.som svg {
+  display: block;
+  width: 32px;
+  height: 22px;
+  padding: 2px 4px;
+  fill: var(--text);
+  opacity: 0.45;
+  shape-rendering: crispEdges;
+}
+.som.on svg,
+.som:hover svg {
+  fill: var(--accent);
+  opacity: 1;
 }
 .idiomas button.on img,
 .idiomas button:hover img {
