@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { aparelhos } from '../data/aparelhos'
+import { aparelhos, idioma, ui } from '../i18n'
+import PixelIcon from './PixelIcon.vue'
 import type { AparelhoId } from '../game/sala'
 
 import benchIcon from '../assets/icons/bench_press.png'
 import treadIcon from '../assets/icons/treadmill.png'
 import dumbbellIcon from '../assets/icons/dumbbell.png'
-import bagIcon from '../assets/icons/punching_bag.png'
+import glovesIcon from '../assets/icons/red_boxing_gloves.png'
 import clipboardIcon from '../assets/icons/clipboard.png'
+import plateIcon from '../assets/icons/weight_plate.png'
 
 const props = defineProps<{ painel: AparelhoId | null; vistos: AparelhoId[] }>()
 const emit = defineEmits<{ escolher: [id: AparelhoId] }>()
@@ -15,20 +17,21 @@ const emit = defineEmits<{ escolher: [id: AparelhoId] }>()
 const icones: Record<AparelhoId, string> = {
   projetos: benchIcon,
   carreira: treadIcon,
+  educacao: plateIcon,
   habilidades: dumbbellIcon,
-  sobre: bagIcon,
+  sobre: glovesIcon,
   contato: clipboardIcon,
 }
 
-const atual = computed(() => aparelhos.find((a) => a.id === props.painel))
+const atual = computed(() => aparelhos.value.find((a) => a.id === props.painel))
 </script>
 
 <template>
   <aside class="panel">
-    <div class="term">&gt; TERMINAL // PORTFOLIO GYM</div>
+    <div class="term">{{ ui.ficha }}</div>
 
     <!-- conteúdo muda com o aparelho, a key faz a animação de entrada rodar de novo -->
-    <section :key="painel ?? 'inicio'" class="content" aria-live="polite">
+    <section :key="`${painel ?? 'inicio'}-${idioma}`" class="content" aria-live="polite">
       <template v-if="atual">
         <div class="kicker">{{ atual.nome }}</div>
         <h2>{{ atual.secao.toUpperCase() }}</h2>
@@ -55,29 +58,41 @@ const atual = computed(() => aparelhos.find((a) => a.id === props.painel))
           </li>
         </ol>
 
+        <section v-if="atual.cursos" class="cursos">
+          <h3 class="divisor">{{ ui.cursos }}</h3>
+          <div v-for="g in atual.cursos" :key="g.titulo" class="grupo">
+            <h4>{{ g.titulo }}</h4>
+            <div class="tags">
+              <span v-for="t in g.itens" :key="t">{{ t }}</span>
+            </div>
+          </div>
+        </section>
+
         <div v-for="g in atual.grupos" :key="g.titulo" class="grupo">
           <h4>{{ g.titulo }}</h4>
-          <div class="tags">
+          <div class="tags" :class="{ destaque: g.destaque }">
             <span v-for="t in g.itens" :key="t">{{ t }}</span>
           </div>
         </div>
 
         <div v-if="atual.links" class="links">
-          <a v-for="l in atual.links" :key="l.href" :href="l.href" target="_blank" rel="noopener">{{ l.label }} →</a>
+          <a v-for="l in atual.links" :key="l.href" :href="l.href" target="_blank" rel="noopener">
+            <span class="ico"><PixelIcon v-if="l.icone" :nome="l.icone" /></span>{{ l.label }} →
+          </a>
         </div>
       </template>
 
       <template v-else>
-        <div class="kicker">BEM-VINDO</div>
+        <!-- as três primeiras linhas formam uma frase só: oi, eu me chamo isaque braga e sou dev -->
+        <div class="kicker">{{ ui.oi }}</div>
         <h2>ISAQUE BRAGA</h2>
-        <p class="frase">desenvolvedor full stack</p>
-        <p class="txt">Essa é a minha academia. Cada aparelho guarda uma parte de quem eu sou.</p>
-        <p class="txt">Anda até um aparelho pra ver o que tem nele, ou usa os atalhos aqui embaixo.</p>
+        <p class="frase">{{ ui.souDev }}</p>
+        <p v-for="t in ui.boasVindas" :key="t" class="txt">{{ t }}</p>
       </template>
     </section>
 
-    <nav class="goto" aria-label="Ir para">
-      <div class="goto-title">IR PARA</div>
+    <nav class="goto" :aria-label="ui.irPara">
+      <div class="goto-title">{{ ui.irPara }}</div>
       <button
         v-for="a in aparelhos"
         :key="a.id"
@@ -87,7 +102,7 @@ const atual = computed(() => aparelhos.find((a) => a.id === props.painel))
       >
         <img :src="icones[a.id]" alt="" />
         {{ a.secao }}
-        <span v-if="vistos.includes(a.id)" class="done" aria-label="visto">✓</span>
+        <span v-if="vistos.includes(a.id)" class="done" :aria-label="ui.visto">✓</span>
       </button>
     </nav>
   </aside>
@@ -101,7 +116,8 @@ const atual = computed(() => aparelhos.find((a) => a.id === props.painel))
   display: flex;
   flex-direction: column;
   gap: 18px;
-  overflow-y: auto;
+  overflow: hidden;
+  min-height: 0;
 }
 .term {
   font: 9px var(--font-title);
@@ -109,8 +125,34 @@ const atual = computed(() => aparelhos.find((a) => a.id === props.painel))
   letter-spacing: 1px;
 }
 
+/* só o conteúdo rola, assim o menu de baixo fica sempre na tela mesmo nas seções compridas */
 .content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 10px;
   animation: entra 0.25s ease-out;
+}
+/* barra de rolagem quadradona, no laranja do site */
+.content::-webkit-scrollbar {
+  width: 8px;
+}
+.content::-webkit-scrollbar-track {
+  background: #1a130f;
+}
+.content::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  border: 2px solid #1a130f;
+}
+.content::-webkit-scrollbar-thumb:hover {
+  background: var(--second);
+}
+/* o firefox não tem os de cima, então usa o jeito dele */
+@supports not selector(::-webkit-scrollbar) {
+  .content {
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) #1a130f;
+  }
 }
 .kicker {
   font: 9px var(--font-title);
@@ -159,6 +201,11 @@ h3 {
   padding: 0 6px;
   font-size: 18px;
 }
+/* a stack principal ganha as tags preenchidas pra saltar no meio das outras */
+.tags.destaque span {
+  background: var(--second);
+  color: var(--bg);
+}
 .link,
 .links a {
   color: var(--second);
@@ -168,6 +215,17 @@ h3 {
 .links {
   display: grid;
   gap: 2px;
+}
+/* caixinha de largura fixa pro ícone, assim os textos dos links ficam alinhados */
+.links a {
+  display: flex;
+  align-items: center;
+}
+.ico {
+  width: 30px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
 }
 
 /* linha do tempo com uma bolinha laranja em cada etapa */
@@ -204,6 +262,25 @@ h3 {
 }
 .timeline p {
   margin-top: 4px;
+}
+
+/* título com uma linha seguindo até a borda, separa os cursos da linha do tempo */
+.divisor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 9px var(--font-title);
+  font-weight: 400;
+  color: var(--accent);
+}
+.divisor::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: #3a2a1f;
+}
+.cursos .divisor {
+  margin-bottom: 12px;
 }
 
 .grupo {
@@ -257,6 +334,9 @@ h4 {
   .panel {
     border-left: 0;
     border-top: 3px solid var(--accent);
+    overflow: visible;
+  }
+  .content {
     overflow: visible;
   }
 }

@@ -1,33 +1,44 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import RoomCanvas from './RoomCanvas.vue'
 import TerminalPanel from './TerminalPanel.vue'
-import { aparelhos } from '../data/aparelhos'
-import type { AparelhoId } from '../game/sala'
+import { aparelhos, escolherIdioma, idioma, idiomas, textos, ui, type Idioma } from '../i18n'
+import type { AparelhoId, Direcao } from '../game/sala'
+import beltIcon from '../assets/icons/championship_belt.png'
+import flagBr from '../assets/flags/br.png'
+import flagUs from '../assets/flags/us.png'
+
+// fica true quando a intro termina, aí o boneco entra na garagem
+defineProps<{ pronto: boolean }>()
 
 const sala = ref<InstanceType<typeof RoomCanvas>>()
-// ativo = aparelho onde o boneco tá agora (acende na sala)
-// painel = seção aberta no terminal, continua lá mesmo se o boneco sair andando
+// aparelho onde o boneco tá agora, acende na sala e abre a seção no painel
+// fora de qualquer aparelho o painel volta pro texto de boas-vindas
 const ativo = ref<AparelhoId | null>(null)
-const painel = ref<AparelhoId | null>(null)
 const vistos = ref<AparelhoId[]>([])
 const toast = ref('')
+const campeao = ref(false)
 let toastTimer = 0
 
-const total = aparelhos.length
+const total = aparelhos.value.length
+// os pdfs ficam na pasta public, então vão com o nome certinho pra quem baixar
+// quem tá vendo em inglês pega o currículo em inglês
+const curriculoPdf = computed(() => `${import.meta.env.BASE_URL}${ui.value.curriculo}`)
+
+const bandeiras: Record<Idioma, string> = { pt: flagBr, en: flagUs }
 
 function mostrar(id: AparelhoId) {
-  painel.value = id
   if (vistos.value.includes(id)) return
   vistos.value.push(id)
-  const a = aparelhos.find((x) => x.id === id)!
-  avisar(vistos.value.length === total ? 'TREINO COMPLETO! 5/5' : `+1 APARELHO · ${a.secao.toUpperCase()}`)
+  const a = aparelhos.value.find((x) => x.id === id)!
+  campeao.value = vistos.value.length === total
+  avisar(campeao.value ? `${ui.value.completo} ${total}/${total}` : ui.value.maisUm(a.secao.toUpperCase()))
 }
 
 function avisar(msg: string) {
   toast.value = msg
   clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => (toast.value = ''), 1800)
+  toastTimer = window.setTimeout(() => (toast.value = ''), campeao.value ? 3200 : 1800)
 }
 
 function chegou(id: AparelhoId | null) {
@@ -35,47 +46,77 @@ function chegou(id: AparelhoId | null) {
   if (id) mostrar(id)
 }
 
-// pelo menu o painel já troca na hora e o boneco vai andando até lá
+// pelo menu o boneco vai andando até lá e a seção abre quando ele chega
 function escolher(id: AparelhoId) {
-  mostrar(id)
   sala.value?.irAoAparelho(id)
 }
 
-// os botões de seta seguem as diagonais do piso isométrico
-const setas: { label: string; d: [number, number]; nome: string }[] = [
-  { label: '↖', d: [-1, 0], nome: 'cima e esquerda' },
-  { label: '↗', d: [0, -1], nome: 'cima e direita' },
-  { label: '↙', d: [0, 1], nome: 'baixo e esquerda' },
-  { label: '↘', d: [1, 0], nome: 'baixo e direita' },
+// direcional da tela: dá pra segurar, e no celular dá pra apertar dois juntos pra ir na diagonal
+const setas: { label: string; d: Direcao }[] = [
+  { label: '▲', d: 'cima' },
+  { label: '◀', d: 'esq' },
+  { label: '▶', d: 'dir' },
+  { label: '▼', d: 'baixo' },
 ]
 </script>
 
 <template>
   <main class="game">
     <div class="stage">
-      <RoomCanvas ref="sala" :ativo="ativo" :vistos="vistos" @chegou="chegou" />
+      <RoomCanvas ref="sala" :ativo="ativo" :vistos="vistos" :pronto="pronto" @chegou="chegou" />
 
       <header class="hud">
         <h1 class="name">ISAQUE BRAGA</h1>
-        <div class="role">Desenvolvedor Full Stack</div>
-        <div class="treino" :aria-label="`Treino do dia: ${vistos.length} de ${total}`">
-          Treino do dia&nbsp;<i v-for="n in total" :key="n" :class="{ on: n <= vistos.length }" />&nbsp;{{ vistos.length }}/{{ total }}
+        <div class="role">{{ ui.cargo }}</div>
+        <div class="treino" :aria-label="ui.treinoAria(vistos.length, total)">
+          {{ ui.treino }}&nbsp;<i v-for="n in total" :key="n" :class="{ on: n <= vistos.length }" />&nbsp;{{ vistos.length }}/{{ total }}
+        </div>
+        <!-- atalho pra quem não quer jogar e só quer ler o currículo -->
+        <div class="curriculo">
+          <a :href="curriculoPdf" target="_blank" rel="noopener">{{ ui.verCurriculo }}</a>
+          <a :href="curriculoPdf" download>{{ ui.baixarPdf }}</a>
         </div>
       </header>
 
+      <!-- troca de idioma, a bandeira em uso fica acesa -->
+      <div class="idiomas" role="group" :aria-label="ui.idioma">
+        <button
+          v-for="i in idiomas"
+          :key="i"
+          :class="{ on: i === idioma }"
+          :aria-pressed="i === idioma"
+          :title="textos[i].nomeIdioma"
+          :aria-label="textos[i].nomeIdioma"
+          @click="escolherIdioma(i)"
+        >
+          <img :src="bandeiras[i]" alt="" />
+        </button>
+      </div>
+
       <Transition name="toast">
-        <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+        <div v-if="toast" class="toast" :class="{ campeao }" role="status">
+          <img v-if="campeao" :src="beltIcon" alt="" />{{ toast }}
+        </div>
       </Transition>
 
       <div class="pad">
-        <button v-for="s in setas" :key="s.label" :aria-label="`Andar pra ${s.nome}`" @click="sala?.andar(...s.d)">
+        <button
+          v-for="s in setas"
+          :key="s.d"
+          :class="s.d"
+          :aria-label="ui.andar[s.d]"
+          @pointerdown.prevent="sala?.segurar(s.d)"
+          @pointerup="sala?.soltar(s.d)"
+          @pointerleave="sala?.soltar(s.d)"
+          @pointercancel="sala?.soltar(s.d)"
+        >
           {{ s.label }}
         </button>
       </div>
-      <div class="hint">setas ou WASD pra andar · clique num aparelho</div>
+      <div class="hint">{{ ui.dica }}</div>
     </div>
 
-    <TerminalPanel :painel="painel" :vistos="vistos" @escolher="escolher" />
+    <TerminalPanel :painel="ativo" :vistos="vistos" @escolher="escolher" />
   </main>
 </template>
 
@@ -122,9 +163,64 @@ const setas: { label: string; d: [number, number]; nome: string }[] = [
   background: var(--accent);
 }
 
-.toast {
+/* o hud não pega clique pra não atrapalhar a sala, mas os botões do currículo precisam */
+.curriculo {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  pointer-events: auto;
+}
+.curriculo a {
+  font: 8px var(--font-title);
+  color: var(--text);
+  text-decoration: none;
+  padding: 8px 10px;
+  background: var(--panel);
+  border: 2px solid #3a2a1f;
+}
+.curriculo a:first-child {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+.curriculo a:hover {
+  border-color: var(--second);
+}
+
+/* troca de idioma no canto de cima, a bandeira apagada é a que não tá em uso */
+.idiomas {
   position: absolute;
   top: 20px;
+  right: 24px;
+  display: flex;
+  gap: 6px;
+}
+.idiomas button {
+  display: block;
+  padding: 3px;
+  background: var(--panel);
+  border: 2px solid #3a2a1f;
+}
+.idiomas img {
+  display: block;
+  width: 32px;
+  height: 22px;
+  image-rendering: pixelated;
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.idiomas button.on {
+  border-color: var(--accent);
+}
+.idiomas button.on img,
+.idiomas button:hover img {
+  opacity: 1;
+  filter: none;
+}
+
+.toast {
+  position: absolute;
+  top: 66px;
   right: 24px;
   background: var(--second);
   color: var(--bg);
@@ -132,6 +228,21 @@ const setas: { label: string; d: [number, number]; nome: string }[] = [
   padding: 10px 12px;
   box-shadow: 4px 4px 0 #0b0908;
   pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* no fim o aviso ganha o cinturão de campeão */
+.toast.campeao {
+  font-size: 12px;
+  padding: 8px 14px 8px 8px;
+}
+.toast img {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
 }
 .toast-enter-active,
 .toast-leave-active {
@@ -150,14 +261,21 @@ const setas: { label: string; d: [number, number]; nome: string }[] = [
   left: 24px;
   bottom: 20px;
   display: grid;
-  grid-template-columns: repeat(2, 36px);
-  gap: 4px;
+  grid-template-columns: repeat(3, 36px);
+  grid-template-rows: repeat(3, 36px);
+  gap: 2px;
 }
+/* cruz do direcional, cada botão na sua casa */
+.pad .cima { grid-area: 1 / 2; }
+.pad .esq { grid-area: 2 / 1; }
+.pad .dir { grid-area: 2 / 3; }
+.pad .baixo { grid-area: 3 / 2; }
 .pad button {
-  height: 36px;
   border: 2px solid #3a2a1f;
   background: var(--panel);
-  font: 12px var(--font-title);
+  font: 10px var(--font-title);
+  touch-action: none;
+  user-select: none;
 }
 .pad button:active {
   background: var(--accent);
@@ -187,10 +305,8 @@ const setas: { label: string; d: [number, number]; nome: string }[] = [
   .pad {
     right: 16px;
     left: auto;
-    grid-template-columns: repeat(2, 48px);
-  }
-  .pad button {
-    height: 48px;
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(3, 46px);
   }
   .toast {
     top: auto;
