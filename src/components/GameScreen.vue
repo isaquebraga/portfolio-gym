@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import RoomCanvas from './RoomCanvas.vue'
 import TerminalPanel from './TerminalPanel.vue'
 import { aparelhos, escolherIdioma, idioma, idiomas, textos, ui, type Idioma } from '../i18n'
 import type { AparelhoId, Direcao } from '../game/sala'
-import { alternarSom, destravar, somConcluido, somLigado, somTreino } from '../game/som'
+import { alternarSom, destravar, liberarMusica, somConcluido, somLigado, somTreino } from '../game/som'
 import beltIcon from '../assets/icons/championship_belt.png'
 import flagBr from '../assets/flags/br.png'
 import flagUs from '../assets/flags/us.png'
 
-// fica true quando a intro termina, aí o boneco entra na garagem
-defineProps<{ pronto: boolean }>()
+// fica true quando a intro termina, aí o boneco entra na garagem e a música começa
+const props = defineProps<{ pronto: boolean }>()
+watch(
+  () => props.pronto,
+  (p) => p && liberarMusica(),
+  { immediate: true },
+)
 
 const sala = ref<InstanceType<typeof RoomCanvas>>()
 // aparelho onde o boneco tá agora, acende na sala e abre a seção no painel

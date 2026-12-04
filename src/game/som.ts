@@ -55,10 +55,18 @@ function montar() {
   })
 }
 
+// a música só entra quando a sala aparece, durante o carregamento fica só o som da barra
+let musicaLiberada = false
+
+export function liberarMusica() {
+  musicaLiberada = true
+  if (ctx && somLigado.value) tocarMusica()
+}
+
 // liga o áudio no primeiro clique ou tecla da pessoa
-export function destravar() {
+export async function destravar() {
   if (!ctx) montar()
-  if (somLigado.value && ctx!.state !== 'running') ctx!.resume()
+  if (somLigado.value && ctx!.state !== 'running') await ctx!.resume()
   if (somLigado.value) tocarMusica()
 }
 
@@ -159,7 +167,7 @@ function agendar() {
 }
 
 function tocarMusica() {
-  if (tocando || !ctx) return
+  if (tocando || !ctx || !musicaLiberada) return
   tocando = true
   proximo = ctx.currentTime + 0.1
   // entra devagar pra não assustar
@@ -229,6 +237,26 @@ export function somTreino() {
     nota(c, efeitos, 'square', 520 * f, t + d, 0.14, 0.12, 380 * f)
     nota(c, efeitos, 'triangle', 1560 * f, t + d, 0.25, 0.1)
   }
+}
+
+// bip da barra de carregamento, o passo vai de 1 a 20 (um a cada 5%) e cada um é uma nota acima
+const pentatonica = [0, 2, 4, 7, 9]
+export function somCarregando(passo: number) {
+  const c = pronto()
+  if (!c) return
+  const i = passo - 1
+  const m = 48 + 12 * Math.floor(i / 5) + pentatonica[i % 5]
+  nota(c, efeitos, 'square', hz(m), c.currentTime, 0.06, 0.07)
+  nota(c, efeitos, 'triangle', hz(m - 12), c.currentTime, 0.06, 0.12)
+}
+
+// chegou em 100%: acorde brilhante de "pronto"
+export function somCarregado() {
+  const c = pronto()
+  if (!c) return
+  const t = c.currentTime + 0.05
+  for (const m of [72, 79, 84, 88]) nota(c, efeitos, 'square', hz(m), t, 0.5, 0.05)
+  nota(c, efeitos, 'triangle', hz(60), t, 0.5, 0.2)
 }
 
 // fanfarra de treino completo

@@ -2,6 +2,7 @@
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import spinSheet from '../assets/sprites/dumbbells_spin.png'
 import { ui } from '../i18n'
+import { destravar, somCarregado, somCarregando, somLigado } from '../game/som'
 
 const props = withDefaults(
   defineProps<{
@@ -17,9 +18,13 @@ const emit = defineEmits<{ done: [] }>()
 const progress = ref(0)
 const leaving = ref(false)
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// o navegador só deixa tocar som depois de um clique, então com som ligado a intro espera o start
+// quem deixou o som desligado entra direto
+const esperando = ref(somLigado.value)
 
 let raf = 0
 let doneTimer = 0
+let assetsReady = false
 
 function loadImage(src: string) {
   return new Promise<void>((resolve) => {
@@ -29,12 +34,10 @@ function loadImage(src: string) {
   })
 }
 
-onMounted(() => {
-  let assetsReady = false
-  Promise.all([document.fonts.ready, loadImage(spinSheet)]).then(() => (assetsReady = true))
-
+function carregar() {
   const duration = reducedMotion ? 800 : props.minDuration
   const start = performance.now()
+  let ultimoBip = 0
 
   const tick = (now: number) => {
     const t = Math.min((now - start) / duration, 1)
@@ -43,8 +46,14 @@ onMounted(() => {
     // segura em 99 enquanto fontes e sprite não terminaram de carregar
     progress.value = Math.floor(eased * (assetsReady ? 100 : 99))
 
+    // um bip a cada 5%, o de 100 é o acorde de pronto
+    const bip = Math.floor(progress.value / 5)
+    if (bip > ultimoBip && bip < 20) somCarregando(bip)
+    ultimoBip = Math.max(ultimoBip, bip)
+
     if (t >= 1 && assetsReady) {
       progress.value = 100
+      somCarregado()
       leaving.value = true
       doneTimer = window.setTimeout(() => emit('done'), reducedMotion ? 400 : 1750)
       return
@@ -52,9 +61,33 @@ onMounted(() => {
     raf = requestAnimationFrame(tick)
   }
   raf = requestAnimationFrame(tick)
+}
+
+async function comecar() {
+  if (!esperando.value) return
+  esperando.value = false
+  tirarEscuta()
+  await destravar()
+  carregar()
+}
+
+function tirarEscuta() {
+  window.removeEventListener('pointerdown', comecar)
+  window.removeEventListener('keydown', comecar)
+}
+
+onMounted(() => {
+  // já vai carregando as coisas enquanto espera o start
+  Promise.all([document.fonts.ready, loadImage(spinSheet)]).then(() => (assetsReady = true))
+
+  if (!esperando.value) return carregar()
+  // qualquer clique ou tecla serve, não precisa acertar o botão
+  window.addEventListener('pointerdown', comecar)
+  window.addEventListener('keydown', comecar)
 })
 
 onBeforeUnmount(() => {
+  tirarEscuta()
   cancelAnimationFrame(raf)
   clearTimeout(doneTimer)
 })
@@ -74,7 +107,14 @@ onBeforeUnmount(() => {
         <span class="blink">{{ ui.aquecendo }}</span>
       </header>
 
-      <div class="spinner" :style="{ backgroundImage: `url(${spinSheet})` }" aria-hidden="true" />
+      <div class="meio">
+        <div class="spinner" :style="{ backgroundImage: `url(${spinSheet})` }" aria-hidden="true" />
+        <!-- some assim que a pessoa aperta, aí a barra começa a encher -->
+        <button v-if="esperando" class="start" @click="comecar">
+          <span class="pisca">{{ ui.start }}</span>
+          <small>{{ ui.startDica }}</small>
+        </button>
+      </div>
 
       <footer class="bottom">
         <div class="who">
@@ -208,11 +248,57 @@ onBeforeUnmount(() => {
   animation: blink 1s steps(2, start) infinite;
 }
 
+/* meio da tela: halteres e, antes de começar, o start embaixo deles */
+.meio {
+  place-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+}
+.start .pisca {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  font: clamp(12px, 1.6vw, 18px) / 1 var(--font-title);
+  color: var(--second);
+  text-shadow: 3px 3px 0 #0b0908;
+  animation: blink 1s steps(2, start) infinite;
+}
+/* setinhas feitas no css, os caracteres ▶ ◀ não existem na fonte de pixel e ficavam desalinhados */
+.start .pisca::before,
+.start .pisca::after {
+  content: '';
+  width: 0.6em;
+  height: 0.7em;
+  background: currentColor;
+}
+.start .pisca::before {
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.start .pisca::after {
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+.start small {
+  font-size: 20px;
+  opacity: 0.55;
+}
+.start:focus-visible {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+}
+
 /* halteres girando: sprite de 8 quadros (64x64 cada) */
 .spinner {
   --scale: 4;
   --frame: calc(64px * var(--scale));
-  place-self: center;
   width: var(--frame);
   height: var(--frame);
   background-repeat: no-repeat;
