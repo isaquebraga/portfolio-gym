@@ -19,8 +19,8 @@ import {
   type Tile,
 } from '../game/sala'
 import type { Lado } from '../game/boneco'
-import type { Dir } from '../game/folhaBoneco'
-import { somLetreiro, somPasso } from '../game/som'
+import { quadroAlongando, type Dir } from '../game/folhaBoneco'
+import { somAlongar, somLetreiro, somPasso } from '../game/som'
 import { nomes, ui } from '../i18n'
 
 const props = defineProps<{ ativo: AparelhoId | null; vistos: AparelhoId[]; pronto: boolean }>()
@@ -52,6 +52,7 @@ let parouDesde = 0
 let ultimoPe = -1
 let neonApagado = false
 let ultimaFalha = 0
+let ultimoAlonga = -1
 let raf = 0
 let sprites = new Map<string, HTMLImageElement>()
 
@@ -260,10 +261,16 @@ function loop(agora: number) {
   }
   neonApagado = apagado
 
+  // alongamento: sobe o som quando os braços abrem (quadro 4) e desce quando ele relaxa (quadro 6)
+  const paradoHa = parouDesde ? agora - parouDesde : 0
+  const alonga = andando ? -1 : quadroAlongando(paradoHa)
+  if (alonga !== ultimoAlonga && (alonga === 4 || alonga === 6)) somAlongar(alonga === 4)
+  ultimoAlonga = alonga
+
   const ctx = canvas.value?.getContext('2d')
   if (ctx)
     desenhar(ctx, sprites, {
-      boneco: { x: bx, y: by, lado, dir, andando, andandoHa: andouDesde ? agora - andouDesde : 0, paradoHa: parouDesde ? agora - parouDesde : 0, quadro, respira },
+      boneco: { x: bx, y: by, lado, dir, andando, andandoHa: andouDesde ? agora - andouDesde : 0, paradoHa, quadro, respira },
       ativo: props.ativo,
       hover: hover.value,
       vistos: props.vistos,

@@ -256,6 +256,26 @@ export function somTreino() {
   }
 }
 
+// alongamento: um "fuuu" suave subindo quando os braços abrem e um mais baixinho descendo quando relaxa
+export function somAlongar(subindo: boolean) {
+  const c = pronto()
+  if (!c) return
+  const t = c.currentTime
+  const dur = subindo ? 0.55 : 0.4
+  const o = c.createOscillator()
+  o.type = 'sine'
+  o.frequency.setValueAtTime(subindo ? 330 : 440, t)
+  o.frequency.exponentialRampToValueAtTime(subindo ? 520 : 300, t + dur)
+  const g = c.createGain()
+  // entra e sai devagar, sem estalo no começo
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(subindo ? 0.1 : 0.05, t + dur * 0.4)
+  g.gain.linearRampToValueAtTime(0, t + dur)
+  o.connect(g).connect(efeitos)
+  o.start(t)
+  o.stop(t + dur + 0.02)
+}
+
 // bip da barra de carregamento, o passo vai de 1 a 20 (um a cada 5%) e cada um é uma nota acima
 const pentatonica = [0, 2, 4, 7, 9]
 export function somCarregando(passo: number) {

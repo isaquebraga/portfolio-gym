@@ -41,7 +41,7 @@ export interface EstadoBoneco {
 }
 
 // quadro do alongamento agora, ou -1 se não é hora de alongar
-function quadroAlongando(paradoHa: number) {
+export function quadroAlongando(paradoHa: number) {
   const { tempos, espera, intervalo } = folha.alongar
   const t = paradoHa - espera
   if (t < 0) return -1
