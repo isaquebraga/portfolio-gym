@@ -18,8 +18,10 @@ const sala = ref<InstanceType<typeof RoomCanvas>>()
 const ativo = ref<AparelhoId | null>(null)
 const vistos = ref<AparelhoId[]>([])
 const toast = ref('')
+// painel grande no meio da sala quando ele termina todos os aparelhos
 const campeao = ref(false)
 let toastTimer = 0
+let campeaoTimer = 0
 
 const total = aparelhos.value.length
 // os pdfs ficam na pasta public, então vão com o nome certinho pra quem baixar
@@ -31,16 +33,37 @@ const bandeiras: Record<Idioma, string> = { pt: flagBr, en: flagUs }
 function mostrar(id: AparelhoId) {
   if (vistos.value.includes(id)) return
   vistos.value.push(id)
+  if (vistos.value.length === total) {
+    toast.value = ''
+    comemorar()
+    return
+  }
   const a = aparelhos.value.find((x) => x.id === id)!
-  campeao.value = vistos.value.length === total
-  if (campeao.value) somConcluido()
-  avisar(campeao.value ? `${ui.value.completo} ${total}/${total}` : ui.value.maisUm(a.secao.toUpperCase()))
+  avisar(ui.value.maisUm(a.secao.toUpperCase()))
 }
 
 function avisar(msg: string) {
   toast.value = msg
   clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => (toast.value = ''), campeao.value ? 3200 : 1800)
+  toastTimer = window.setTimeout(() => (toast.value = ''), 1800)
+}
+
+function comemorar() {
+  campeao.value = true
+  somConcluido()
+  // espera um pouquinho antes de deixar fechar, senão o mesmo clique que levou ele no aparelho já fecha
+  window.setTimeout(() => {
+    window.addEventListener('pointerdown', fecharCampeao)
+    window.addEventListener('keydown', fecharCampeao)
+  }, 600)
+  campeaoTimer = window.setTimeout(fecharCampeao, 6000)
+}
+
+function fecharCampeao() {
+  campeao.value = false
+  clearTimeout(campeaoTimer)
+  window.removeEventListener('pointerdown', fecharCampeao)
+  window.removeEventListener('keydown', fecharCampeao)
 }
 
 function chegou(id: AparelhoId | null) {
@@ -58,6 +81,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', destravar)
   window.removeEventListener('keydown', destravar)
+  fecharCampeao()
 })
 
 // pelo menu o boneco vai andando até lá e a seção abre quando ele chega
@@ -125,8 +149,18 @@ const setas: { label: string; d: Direcao }[] = [
       </div>
 
       <Transition name="toast">
-        <div v-if="toast" class="toast" :class="{ campeao }" role="status">
-          <img v-if="campeao" :src="beltIcon" alt="" />{{ toast }}
+        <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+      </Transition>
+
+      <!-- treino completo: o fundo escurece e o cinturão aparece grande no meio da sala -->
+      <Transition name="campeao">
+        <div v-if="campeao" class="campeao" role="status">
+          <div class="placa">
+            <img :src="beltIcon" alt="" />
+            <strong>{{ ui.completo }}</strong>
+            <span class="conta">{{ total }}/{{ total }} · {{ ui.campeao }}</span>
+            <p>{{ ui.campeaoTexto }}</p>
+          </div>
         </div>
       </Transition>
 
@@ -279,21 +313,6 @@ const setas: { label: string; d: Direcao }[] = [
   box-shadow: 4px 4px 0 #0b0908;
   pointer-events: none;
 }
-.toast {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-/* no fim o aviso ganha o cinturão de campeão */
-.toast.campeao {
-  font-size: 12px;
-  padding: 8px 14px 8px 8px;
-}
-.toast img {
-  width: 48px;
-  height: 48px;
-  image-rendering: pixelated;
-}
 .toast-enter-active,
 .toast-leave-active {
   transition:
@@ -304,6 +323,88 @@ const setas: { label: string; d: Direcao }[] = [
 .toast-leave-to {
   opacity: 0;
   transform: translateY(-8px);
+}
+
+/* treino completo no meio da sala, com o fundo escurecido pra chamar atenção */
+.campeao {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(11, 9, 8, 0.6);
+  z-index: 5;
+}
+.placa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 440px);
+  padding: 24px 20px 22px;
+  background: var(--panel);
+  border: 4px solid var(--accent);
+  box-shadow:
+    8px 8px 0 #0b0908,
+    0 0 40px rgba(255, 140, 42, 0.35);
+  text-align: center;
+}
+.placa img {
+  width: 112px;
+  height: 112px;
+  image-rendering: pixelated;
+  animation: brilha 1.2s steps(2, start) infinite;
+}
+.placa strong {
+  font: 20px/1.4 var(--font-title);
+  font-weight: 400;
+  color: var(--second);
+  text-shadow: 3px 3px 0 #0b0908;
+}
+.placa .conta {
+  font: 10px var(--font-title);
+  color: var(--accent);
+}
+.placa p {
+  font-size: 22px;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+@keyframes brilha {
+  to {
+    filter: brightness(1.35) drop-shadow(0 0 8px rgba(255, 210, 63, 0.6));
+  }
+}
+/* a placa entra dando um pulo e o fundo escurece junto */
+.campeao-enter-active {
+  transition: opacity 0.2s;
+}
+.campeao-enter-active .placa {
+  animation: pula 0.45s steps(5, end);
+}
+.campeao-leave-active {
+  transition: opacity 0.35s;
+}
+.campeao-enter-from,
+.campeao-leave-to {
+  opacity: 0;
+}
+@keyframes pula {
+  0% {
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .placa img,
+  .campeao-enter-active .placa {
+    animation: none;
+  }
 }
 
 .pad {
@@ -363,6 +464,18 @@ const setas: { label: string; d: Direcao }[] = [
     bottom: 20px;
     left: 16px;
     right: auto;
+  }
+  /* no celular a pessoa pode estar lá embaixo no menu, então o treino completo cobre a tela toda */
+  .campeao {
+    position: fixed;
+    z-index: 20;
+  }
+  .placa strong {
+    font-size: 16px;
+  }
+  .placa img {
+    width: 88px;
+    height: 88px;
   }
 }
 </style>
