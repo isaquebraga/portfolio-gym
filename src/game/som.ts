@@ -22,7 +22,7 @@ let ruido: AudioBuffer
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 // volume da música de fundo, baixinho pra ficar só de ambiente
-const VOL_MUSICA = 0.06
+const VOL_MUSICA = 0.035
 
 function montar() {
   ctx = new AudioContext()
@@ -178,8 +178,8 @@ export function somPasso() {
   const c = pronto()
   if (!c) return
   pe = 1 - pe
-  chiado(c, efeitos, c.currentTime, 0.05, 0.35, 'lowpass', pe ? 700 : 900)
-  nota(c, efeitos, 'triangle', pe ? 90 : 110, c.currentTime, 0.04, 0.25, 50)
+  chiado(c, efeitos, c.currentTime, 0.06, 0.7, 'lowpass', pe ? 700 : 900)
+  nota(c, efeitos, 'triangle', pe ? 90 : 110, c.currentTime, 0.05, 0.5, 50)
 }
 
 // neon falhando, um som só pra falha inteira (a luz apaga duas vezes, mas soa como uma coisa contínua)
@@ -203,7 +203,7 @@ export function somLetreiro() {
   while (s < dur) {
     // pedaços de tamanho aleatório, uns acesos e outros quase mudos
     const fade = 1 - s / dur
-    g.gain.setTargetAtTime(Math.random() < 0.6 ? 0.22 * fade : 0.03 * fade, t + s, 0.004)
+    g.gain.setTargetAtTime(Math.random() < 0.6 ? 0.1 * fade : 0.015 * fade, t + s, 0.004)
     s += 0.01 + Math.random() * 0.025
   }
   g.gain.setTargetAtTime(0, t + dur, 0.01)
@@ -212,8 +212,8 @@ export function somLetreiro() {
   o.stop(t + dur + 0.08)
 
   // uma faísca no começo e o "tink" do reator quando a luz firma
-  chiado(c, efeitos, t, 0.02, 0.2, 'highpass', 4000)
-  nota(c, efeitos, 'triangle', 2600, t + 0.24, 0.04, 0.06)
+  chiado(c, efeitos, t, 0.02, 0.09, 'highpass', 4000)
+  nota(c, efeitos, 'triangle', 2600, t + 0.24, 0.04, 0.03)
 }
 
 // anilha batendo duas vezes, como se ele fizesse uma repetição no aparelho
