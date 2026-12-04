@@ -24,6 +24,8 @@ let toastTimer = 0
 let campeaoTimer = 0
 
 const total = aparelhos.value.length
+// depois do treino completo, fora dos aparelhos o painel mostra o contato em vez das boas-vindas
+const painel = computed(() => ativo.value ?? (vistos.value.length === total ? 'contato' : null))
 // os pdfs ficam na pasta public, então vão com o nome certinho pra quem baixar
 // quem tá vendo em inglês pega o currículo em inglês
 const curriculoPdf = computed(() => `${import.meta.env.BASE_URL}${ui.value.curriculo}`)
@@ -181,7 +183,7 @@ const setas: { label: string; d: Direcao }[] = [
       <div class="hint">{{ ui.dica }}</div>
     </div>
 
-    <TerminalPanel :painel="ativo" :vistos="vistos" @escolher="escolher" />
+    <TerminalPanel :painel="painel" :vistos="vistos" @escolher="escolher" />
   </main>
 </template>
 
