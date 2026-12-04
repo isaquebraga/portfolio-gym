@@ -8,5 +8,5 @@ const showIntro = ref(true)
 
 <template>
   <IntroLoader v-if="showIntro" @done="showIntro = false" />
-  <GameScreen />
+  <GameScreen :pronto="!showIntro" />
 </template>

@@ -1,5 +1,7 @@
-// a sala da academia: tamanho do piso, onde fica cada coisa e como desenhar tudo no canvas
+// a sala da academia de garagem: tamanho do piso, onde fica cada coisa e como desenhar tudo no canvas
 import type { Aparelho } from '../data/aparelhos'
+import { desenharBoneco, type Lado } from './boneco'
+import { desenharFolha, folha, type Dir } from './folhaBoneco'
 
 import benchSrc from '../assets/sprites/weight_bench.png'
 import treadSrc from '../assets/sprites/treadmill.png'
@@ -7,9 +9,14 @@ import rackSrc from '../assets/sprites/dumbbell_rack.png'
 import bagSrc from '../assets/sprites/punching_bag.png'
 import lockersSrc from '../assets/sprites/lockers.png'
 import plateSrc from '../assets/sprites/plate_tree.png'
+import duffelSrc from '../assets/sprites/duffel_bag.png'
+import posterSrc from '../assets/sprites/poster_runner.png'
+import correioSrc from '../assets/sprites/correio.png'
+import correioVazioSrc from '../assets/sprites/correio_vazio.png'
 
 export type AparelhoId = Aparelho['id']
 export type Tile = [number, number]
+export type Direcao = 'cima' | 'baixo' | 'esq' | 'dir'
 
 // tamanho do canvas e do piso isométrico (tile 2:1)
 export const W = 640
@@ -34,32 +41,57 @@ export interface Peca {
   x: number
   y: number
   sprite?: string
-  balcao?: true
+  // quantos px do topo do sprite até o pé dele (os de 64px pisam em 56)
+  base?: number
+  // sprite de quando a seção já foi vista, a caixa de correio abaixa a bandeira
+  spriteVisto?: string
+  // altura da placa com o nome, acima do pé (os aparelhos altos usam 70)
+  placa?: number
   aparelho?: AparelhoId
-  label?: string
   // tile onde o boneco para pra usar o aparelho
   usa?: Tile
 }
 
+// organizado por zona: força na esquerda, cardio e boxe na direita
+// as anilhas da educação na frente, perto dos armários, e a caixa de correio do lado do portão
 export const pecas: Peca[] = [
-  { x: 7, y: 0, sprite: plateSrc },
-  { x: 2, y: 0, sprite: treadSrc, aparelho: 'carreira', label: 'ESTEIRA', usa: [2, 1] },
-  { x: 5, y: 2, sprite: benchSrc, aparelho: 'projetos', label: 'SUPINO', usa: [4, 2] },
-  { x: 1, y: 4, sprite: rackSrc, aparelho: 'habilidades', label: 'HALTERES', usa: [2, 4] },
-  { x: 0, y: 6, sprite: lockersSrc },
-  { x: 6, y: 5, sprite: bagSrc, aparelho: 'sobre', label: 'SACO', usa: [5, 5] },
-  { x: 3, y: 6, balcao: true, aparelho: 'contato', label: 'RECEPÇÃO', usa: [3, 5] },
+  { x: 1, y: 2, sprite: rackSrc, aparelho: 'habilidades', usa: [2, 2] },
+  { x: 1, y: 4, sprite: benchSrc, aparelho: 'projetos', usa: [2, 4] },
+  { x: 7, y: 1, sprite: treadSrc, aparelho: 'carreira', usa: [6, 1] },
+  { x: 6, y: 5, sprite: bagSrc, aparelho: 'sobre', usa: [5, 5] },
+  { x: 0, y: 7, sprite: lockersSrc },
+  { x: 3, y: 7, sprite: plateSrc, aparelho: 'educacao', usa: [3, 6] },
+  { x: 1, y: 7, sprite: duffelSrc, base: 25 },
+  { x: 1, y: 0, sprite: correioSrc, spriteVisto: correioVazioSrc, aparelho: 'contato', usa: [1, 1], placa: 58 },
 ]
 
-export const inicio: Tile = [4, 4]
+// tatames de borracha embaixo da área de força e do saco (de x0,y0 até x1,y1, sem incluir o fim)
+const tatames = [
+  { x0: 0, y0: 1, x1: 3, y1: 6 },
+  { x0: 5, y0: 4, x1: 8, y1: 7 },
+]
+
+// começa no vão do portão e, quando a intro termina, anda até o meio da garagem e vira de frente
+export const inicio: Tile = [3, 0]
+export const entrada: Tile = [3, 2]
 
 const ocupado = new Set(pecas.map((p) => `${p.x},${p.y}`))
 export const andavel = (x: number, y: number) => x >= 0 && y >= 0 && x < N && y < N && !ocupado.has(`${x},${y}`)
 
+// diagonal só vale se não cortar quina de aparelho
+export function podeIr(de: Tile, dx: number, dy: number) {
+  const [x, y] = [de[0] + dx, de[1] + dy]
+  if (!andavel(x, y)) return false
+  if (dx && dy) return andavel(de[0] + dx, de[1]) && andavel(de[0], de[1] + dy)
+  return true
+}
+
 export const pecaDoAparelho = (id: AparelhoId) => pecas.find((p) => p.aparelho === id)!
 export const aparelhoNoTile = (x: number, y: number) => pecas.find((p) => p.usa && p.usa[0] === x && p.usa[1] === y)?.aparelho ?? null
 
-// caminho mais curto andando em 4 direções (bfs simples, o piso é pequeno)
+const DIRS: Tile[] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
+
+// caminho mais curto em 8 direções (bfs simples, o piso é pequeno)
 export function caminho(de: Tile, ate: Tile): Tile[] {
   const key = (t: Tile) => `${t[0]},${t[1]}`
   const veio = new Map<string, Tile | null>([[key(de), null]])
@@ -67,9 +99,9 @@ export function caminho(de: Tile, ate: Tile): Tile[] {
   while (fila.length) {
     const atual = fila.shift()!
     if (atual[0] === ate[0] && atual[1] === ate[1]) break
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const [dx, dy] of DIRS) {
       const prox: Tile = [atual[0] + dx, atual[1] + dy]
-      if (!andavel(...prox) || veio.has(key(prox))) continue
+      if (veio.has(key(prox)) || !podeIr(atual, dx, dy)) continue
       veio.set(key(prox), atual)
       fila.push(prox)
     }
@@ -80,17 +112,27 @@ export function caminho(de: Tile, ate: Tile): Tile[] {
   return rota
 }
 
-// retângulo do desenho de uma peça, pra saber se o clique pegou nela
+// retângulo do desenho de uma peça, pra saber se o clique ou o mouse pegou nela
 export function areaDaPeca(p: Peca) {
   const [cx, cy] = iso(p.x, p.y)
   const fy = cy + TH / 2
-  return p.balcao ? { x: cx - 28, y: fy - 50, w: 56, h: 50 } : { x: cx - 32, y: fy - 56, w: 64, h: 60 }
+  return { x: cx - 32, y: fy - 58, w: 64, h: 62 }
+}
+
+export function pecaNoPonto(sx: number, sy: number) {
+  for (const p of [...pecas].reverse()) {
+    if (!p.aparelho) continue
+    const a = areaDaPeca(p)
+    if (sx >= a.x && sx <= a.x + a.w && sy >= a.y && sy <= a.y + a.h) return p
+  }
+  const [tx, ty] = telaParaTile(sx, sy)
+  return pecas.find((p) => p.x === tx && p.y === ty && p.aparelho) ?? null
 }
 
 // ---- desenho ----
 
 export function carregarSprites() {
-  const srcs = [...new Set(pecas.map((p) => p.sprite).filter(Boolean))] as string[]
+  const srcs = [...new Set([...pecas.flatMap((p) => [p.sprite, p.spriteVisto]).filter(Boolean), posterSrc, folha.src])] as string[]
   return Promise.all(
     srcs.map(
       (src) =>
@@ -103,7 +145,9 @@ export function carregarSprites() {
   ).then((lista) => new Map(lista))
 }
 
-function poly(ctx: CanvasRenderingContext2D, pts: Tile[], fill: string) {
+type Ctx = CanvasRenderingContext2D
+
+function poly(ctx: Ctx, pts: Tile[], fill: string | CanvasGradient) {
   ctx.beginPath()
   pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
   ctx.closePath()
@@ -111,99 +155,280 @@ function poly(ctx: CanvasRenderingContext2D, pts: Tile[], fill: string) {
   ctx.fill()
 }
 
-function losango(ctx: CanvasRenderingContext2D, x: number, y: number, fill: string) {
+function losango(ctx: Ctx, x: number, y: number, fill: string) {
   const [cx, cy] = iso(x, y)
   poly(ctx, [[cx, cy], [cx + TW / 2, cy + TH / 2], [cx, cy + TH], [cx - TW / 2, cy + TH / 2]], fill)
 }
 
-function fundo(ctx: CanvasRenderingContext2D) {
+// pinta direto na parede da esquerda (a = 1, b = -0.5) ou da direita (b = 0.5)
+function naParede(ctx: Ctx, lado: 'esq' | 'dir', origem: Tile, desenho: () => void) {
+  ctx.save()
+  ctx.setTransform(1, lado === 'esq' ? -0.5 : 0.5, 0, 1, origem[0], origem[1])
+  desenho()
+  ctx.restore()
+}
+
+function paredes(ctx: Ctx) {
   const back = iso(0, 0)
   const left = iso(0, N)
   const right = iso(N, 0)
   const sobe = (p: Tile, d = 0): Tile => [p[0], p[1] - WALL + d]
 
-  // paredes com um friso em cima
-  poly(ctx, [back, left, sobe(left), sobe(back)], '#241a14')
-  poly(ctx, [back, right, sobe(right), sobe(back)], '#1c1410')
+  // tijolinho pintado nas paredes, com rodapé e friso
+  poly(ctx, [back, left, sobe(left), sobe(back)], '#2a1f18')
+  poly(ctx, [back, right, sobe(right), sobe(back)], '#211812')
+  naParede(ctx, 'esq', sobe(left), () => {
+    ctx.fillStyle = 'rgba(0,0,0,.18)'
+    for (let r = 0; r < WALL; r += 10) for (let c = (r / 10) % 2 ? 0 : 12; c < N * 32; c += 24) ctx.fillRect(c, r, 22, 1)
+  })
+  naParede(ctx, 'dir', sobe(back), () => {
+    ctx.fillStyle = 'rgba(0,0,0,.18)'
+    for (let r = 0; r < WALL; r += 10) for (let c = (r / 10) % 2 ? 0 : 12; c < N * 32; c += 24) ctx.fillRect(c, r, 22, 1)
+  })
   poly(ctx, [sobe(back), sobe(left), sobe(left, 6), sobe(back, 6)], '#3a2a1f')
   poly(ctx, [sobe(back), sobe(right), sobe(right, 6), sobe(back, 6)], '#2f2219')
-
-  // porta de garagem na parede da direita
-  ctx.save()
-  ctx.setTransform(1, 0.5, 0, 1, back[0] + 120, back[1] - 38)
-  ctx.fillStyle = '#2a1f18'
-  ctx.fillRect(0, 0, 110, 92)
-  ctx.fillStyle = '#16110e'
-  for (let i = 6; i < 92; i += 10) ctx.fillRect(0, i, 110, 3)
-  ctx.fillStyle = '#ffd23f'
-  ctx.fillRect(0, 86, 110, 6)
-  ctx.fillStyle = '#16110e'
-  for (let i = 0; i < 110; i += 14) ctx.fillRect(i, 86, 7, 6)
-  ctx.restore()
-
-  // letreiro neon na parede da esquerda
-  const s = iso(0, 4.6)
-  ctx.save()
-  ctx.setTransform(1, -0.5, 0, 1, s[0], s[1] - 78)
-  ctx.font = '26px "Press Start 2P"'
-  ctx.fillStyle = '#ff8c2a'
-  ctx.shadowColor = '#ff8c2a'
-  ctx.shadowBlur = 14
-  ctx.fillText('GYM', 0, 0)
-  ctx.fillText('GYM', 0, 0)
-  ctx.restore()
-
-  // piso xadrez
-  for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) losango(ctx, x, y, (x + y) % 2 ? '#2e221a' : '#382a20')
+  poly(ctx, [back, left, [left[0], left[1] - 6], [back[0], back[1] - 6]], '#1a130f')
+  poly(ctx, [back, right, [right[0], right[1] - 6], [back[0], back[1] - 6]], '#150f0c')
 }
 
-function balcao(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
-  const w = 28
-  const d = 14
-  const h = 20
-  poly(ctx, [[cx - w, cy - d], [cx, cy], [cx, cy - h], [cx - w, cy - d - h]], '#3a2a1f')
-  poly(ctx, [[cx, cy], [cx + w, cy - d], [cx + w, cy - d - h], [cx, cy - h]], '#2a1f18')
-  poly(ctx, [[cx - w, cy - d - h], [cx, cy - h], [cx + w, cy - d - h], [cx, cy - 2 * d - h]], '#4a3526')
-  poly(ctx, [[cx - w, cy - d - h + 4], [cx, cy - h + 4], [cx, cy - h + 8], [cx - w, cy - d - h + 8]], '#ff8c2a')
-  ctx.fillStyle = '#ffd23f'
-  ctx.fillRect(cx - 3, cy - h - d - 8, 6, 6)
-}
+// portão de enrolar meio aberto, com a luz do fim de tarde entrando
+function portao(ctx: Ctx, agora: number) {
+  const x0 = 2
+  const x1 = 5.4
+  const alto = 96
+  const largura = (x1 - x0) * 32
+  const aberto = 30 // quanto do portão tá levantado, de baixo pra cima
+  const base = iso(x0, 0)
 
-// o bonequinho, desenhado pixel por pixel (cada "pixel" tem 2px)
-function boneco(ctx: CanvasRenderingContext2D, x: number, y: number, passo: number) {
-  const p = (c: string, px: number, py: number, w: number, h: number) => {
-    ctx.fillStyle = c
-    ctx.fillRect(x + px * 2, y + py * 2, w * 2, h * 2)
+  naParede(ctx, 'dir', [base[0], base[1] - alto], () => {
+    // vão aberto mostrando o lado de fora
+    const ceu = ctx.createLinearGradient(0, alto - aberto, 0, alto)
+    ceu.addColorStop(0, '#ffb35c')
+    ceu.addColorStop(1, '#ffe2a8')
+    ctx.fillStyle = ceu
+    ctx.fillRect(0, alto - aberto, largura, aberto)
+    // chão da rua lá fora
+    ctx.fillStyle = '#6b5446'
+    ctx.fillRect(0, alto - 6, largura, 6)
+
+    // lâminas do portão
+    ctx.fillStyle = '#5a4a40'
+    ctx.fillRect(0, 0, largura, alto - aberto)
+    for (let i = 4; i < alto - aberto; i += 8) {
+      ctx.fillStyle = '#463830'
+      ctx.fillRect(0, i, largura, 2)
+      ctx.fillStyle = '#6a5a4e'
+      ctx.fillRect(0, i + 2, largura, 1)
+    }
+    // puxador e borda de baixo
+    ctx.fillStyle = '#2a201a'
+    ctx.fillRect(0, alto - aberto - 4, largura, 4)
+    ctx.fillStyle = '#9a8a7e'
+    ctx.fillRect(largura / 2 - 8, alto - aberto - 3, 16, 2)
+
+    // caixa do rolo e trilhos
+    ctx.fillStyle = '#3a2e27'
+    ctx.fillRect(-6, -12, largura + 12, 12)
+    ctx.fillStyle = '#4a3c33'
+    ctx.fillRect(-6, -12, largura + 12, 3)
+    ctx.fillStyle = '#2a201a'
+    ctx.fillRect(-6, 0, 6, alto)
+    ctx.fillRect(largura, 0, 6, alto)
+
+  })
+
+  // luz entrando pelo chão, tremendo de leve
+  const forca = 0.22 + 0.02 * Math.sin(agora / 700)
+  const a = iso(x0, 0)
+  const b = iso(x1, 0)
+  const c = iso(x1 + 0.6, 2.6)
+  const d = iso(x0 - 0.2, 2.6)
+  const luz = ctx.createLinearGradient(a[0], a[1], d[0], d[1])
+  luz.addColorStop(0, `rgba(255,200,120,${forca})`)
+  luz.addColorStop(1, 'rgba(255,200,120,0)')
+  poly(ctx, [a, b, c, d], luz)
+
+  // faixa zebrada na soleira
+  for (let i = 0; i < 8; i++) {
+    const t = x0 + ((x1 - x0) * i) / 8
+    const t2 = t + (x1 - x0) / 16
+    poly(ctx, [iso(t, 0), iso(t2, 0), iso(t2, 0.25), iso(t, 0.25)], '#ffd23f')
   }
-  ctx.globalAlpha = 0.35
-  p('#000', -5, -1, 10, 2)
-  ctx.globalAlpha = 1
-  // pernas alternando quando tá andando
-  p('#1c1410', -3, -6 - (passo === 1 ? 1 : 0), 2, 5)
-  p('#1c1410', 1, -6 - (passo === 2 ? 1 : 0), 2, 5)
-  p('#2a2a2a', -3, -10, 6, 4)
-  p('#ff8c2a', -4, -17, 8, 7)
-  p('#e0a77f', -6, -16, 2, 5)
-  p('#e0a77f', 4, -16, 2, 5)
-  p('#e0a77f', -3, -23, 6, 6)
-  p('#2a1a10', -3, -24, 6, 2)
-  p('#2a1a10', -3, -22, 1, 2)
-  p('#16110e', 0, -20, 1, 1)
-  p('#16110e', 2, -20, 1, 1)
+}
+
+// letreiro neon numa placa presa na parede da esquerda, com uma piscada de vez em quando
+function letreiro(ctx: Ctx, agora: number) {
+  const larg = 104
+  const alt = 50
+  const pisca = Math.floor(agora / 80) % 53 === 0 || Math.floor(agora / 80) % 53 === 2
+  const topo = iso(0, 6.6)
+
+  naParede(ctx, 'esq', [topo[0], topo[1] - 108], () => {
+    // placa de madeira escura com parafusos
+    ctx.fillStyle = '#120d0a'
+    ctx.fillRect(0, 0, larg, alt)
+    ctx.fillStyle = '#2a1f18'
+    ctx.fillRect(0, 0, larg, 2)
+    ctx.fillRect(0, alt - 2, larg, 2)
+    ctx.fillStyle = '#5a4a40'
+    for (const [x, y] of [[3, 3], [larg - 5, 3], [3, alt - 5], [larg - 5, alt - 5]]) ctx.fillRect(x, y, 2, 2)
+
+    const neon = pisca ? '#6a3a14' : '#ff8c2a'
+    ctx.shadowColor = '#ff8c2a'
+    ctx.shadowBlur = pisca ? 0 : 10
+
+    // tubo em volta
+    ctx.strokeStyle = neon
+    ctx.lineWidth = 2
+    ctx.strokeRect(6, 6, larg - 12, alt - 12)
+
+    ctx.textAlign = 'center'
+    ctx.fillStyle = pisca ? '#5a4a20' : '#ffd23f'
+    ctx.shadowColor = '#ffd23f'
+    ctx.font = '6px "Press Start 2P"'
+    ctx.fillText('GARAGEM', larg / 2, 17)
+    ctx.fillStyle = neon
+    ctx.shadowColor = '#ff8c2a'
+    ctx.font = '18px "Press Start 2P"'
+    ctx.fillText('GYM', larg / 2 + 1, 40)
+    ctx.fillText('GYM', larg / 2 + 1, 40)
+    ctx.textAlign = 'left'
+    ctx.shadowBlur = 0
+  })
+}
+
+// pôster de corrida colado na parede da direita, em cima da esteira
+function poster(ctx: Ctx, sprites: Map<string, HTMLImageElement>) {
+  const img = sprites.get(posterSrc)
+  if (!img) return
+  const p = iso(5.8, 0)
+  naParede(ctx, 'dir', [p[0], p[1] - 112], () => ctx.drawImage(img, 0, 0))
+}
+
+// tatame como uma placa de borracha um pouquinho alta, pra não parecer sombra
+function tatame(ctx: Ctx, t: { x0: number; y0: number; x1: number; y1: number }) {
+  const e = 3
+  const a = iso(t.x0, t.y0)
+  const b = iso(t.x1, t.y0)
+  const c = iso(t.x1, t.y1)
+  const d = iso(t.x0, t.y1)
+  const up = (p: Tile): Tile => [p[0], p[1] - e]
+  // lados de frente
+  poly(ctx, [d, c, up(c), up(d)], '#151110')
+  poly(ctx, [c, b, up(b), up(c)], '#1b1614')
+  // topo
+  poly(ctx, [up(a), up(b), up(c), up(d)], '#2c2522')
+  // juntas entre as peças
+  ctx.strokeStyle = '#211b18'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  for (let x = t.x0 + 1; x < t.x1; x++) {
+    ctx.moveTo(...up(iso(x, t.y0)))
+    ctx.lineTo(...up(iso(x, t.y1)))
+  }
+  for (let y = t.y0 + 1; y < t.y1; y++) {
+    ctx.moveTo(...up(iso(t.x0, y)))
+    ctx.lineTo(...up(iso(t.x1, y)))
+  }
+  ctx.stroke()
+  // borda de cima mais clara
+  ctx.strokeStyle = '#4a3f38'
+  ctx.beginPath()
+  ctx.moveTo(...up(d))
+  ctx.lineTo(...up(a))
+  ctx.lineTo(...up(b))
+  ctx.stroke()
+}
+
+// sombra redonda e suave no chão
+export function sombra(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, forca = 0.35) {
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx)
+  g.addColorStop(0, `rgba(0,0,0,${forca})`)
+  g.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.scale(1, ry / rx)
+  ctx.translate(-cx, -cy)
+  ctx.fillStyle = g
+  ctx.beginPath()
+  ctx.arc(cx, cy, rx, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
+// piso de concreto com tatames de borracha e umas manchas de óleo
+function piso(ctx: Ctx) {
+  for (let x = 0; x < N; x++)
+    for (let y = 0; y < N; y++) {
+      losango(ctx, x, y, (x * 7 + y * 3) % 5 === 0 ? '#3b322d' : '#3f3631')
+    }
+  // juntas do concreto
+  ctx.strokeStyle = 'rgba(0,0,0,.22)'
+  ctx.lineWidth = 1
+  for (let i = 0; i <= N; i += 2) {
+    ctx.beginPath()
+    ctx.moveTo(...iso(i, 0))
+    ctx.lineTo(...iso(i, N))
+    ctx.moveTo(...iso(0, i))
+    ctx.lineTo(...iso(N, i))
+    ctx.stroke()
+  }
+  for (const t of tatames) tatame(ctx, t)
+
+  // mancha de óleo perto do portão
+  const [mx, my] = iso(4.4, 1.6)
+  ctx.fillStyle = 'rgba(15,10,8,.35)'
+  ctx.beginPath()
+  ctx.ellipse(mx, my, 14, 5, 0, 0, Math.PI * 2)
+  ctx.fill()
+}
+
+function etiqueta(ctx: Ctx, texto: string, cx: number, ty: number, estilo: 'ativo' | 'hover' | 'visto' | 'normal') {
+  ctx.font = '7px "Press Start 2P"'
+  ctx.textAlign = 'center'
+  const w = ctx.measureText(texto).width + 10
+  if (estilo === 'ativo') {
+    ctx.fillStyle = '#ff8c2a'
+    ctx.fillRect(cx - w / 2, ty - 10, w, 13)
+    ctx.beginPath()
+    ctx.moveTo(cx - 4, ty + 3)
+    ctx.lineTo(cx + 4, ty + 3)
+    ctx.lineTo(cx, ty + 7)
+    ctx.fill()
+    ctx.fillStyle = '#16110e'
+  } else {
+    ctx.fillStyle = 'rgba(22,17,14,.85)'
+    ctx.fillRect(cx - w / 2, ty - 10, w, 13)
+    if (estilo === 'hover') {
+      ctx.strokeStyle = '#ff8c2a'
+      ctx.strokeRect(cx - w / 2 + 0.5, ty - 9.5, w - 1, 12)
+    }
+    ctx.fillStyle = estilo === 'visto' ? '#ffd23f' : estilo === 'hover' ? '#ff8c2a' : 'rgba(242,230,214,.75)'
+  }
+  // a letra dessa fonte fica entre 8px e 1px acima da base, então desce 1 pra sobrar 3px em cima e embaixo
+  ctx.fillText(texto, cx, ty + 1)
+  ctx.textAlign = 'left'
 }
 
 export interface Cena {
-  boneco: { x: number; y: number; passo: number }
+  boneco: { x: number; y: number; lado: Lado; dir: Dir; andando: boolean; andandoHa: number; quadro: number; respira: number }
   ativo: AparelhoId | null
+  hover: AparelhoId | null
   vistos: AparelhoId[]
+  // nome de cada aparelho no idioma atual, vai escrito na placa
+  nomes: Record<AparelhoId, string>
   destino: Tile | null
   agora: number
 }
 
-export function desenhar(ctx: CanvasRenderingContext2D, sprites: Map<string, HTMLImageElement>, cena: Cena) {
+export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena: Cena) {
   ctx.imageSmoothingEnabled = false
   ctx.clearRect(0, 0, W, H)
-  fundo(ctx)
+  paredes(ctx)
+  letreiro(ctx, cena.agora)
+  piso(ctx)
+  portao(ctx, cena.agora)
+  poster(ctx, sprites)
 
   // brilho pulsando embaixo do aparelho ativo
   if (cena.ativo) {
@@ -227,9 +452,13 @@ export function desenhar(ctx: CanvasRenderingContext2D, sprites: Map<string, HTM
     desenha: () => {
       const [cx, cy] = iso(p.x, p.y)
       const fy = cy + TH / 2
-      const img = p.sprite && sprites.get(p.sprite)
-      if (img) ctx.drawImage(img, Math.round(cx - 32), Math.round(fy - 56))
-      if (p.balcao) balcao(ctx, cx, fy)
+      const visto = p.aparelho && cena.vistos.includes(p.aparelho)
+      const src = visto && p.spriteVisto ? p.spriteVisto : p.sprite
+      const img = src && sprites.get(src)
+      if (img) {
+        sombra(ctx, cx, fy - 2, img.width / 2.4, 9, 0.3)
+        ctx.drawImage(img, Math.round(cx - img.width / 2), Math.round(fy - (p.base ?? 56)))
+      }
     },
   }))
   const b = cena.boneco
@@ -237,34 +466,30 @@ export function desenhar(ctx: CanvasRenderingContext2D, sprites: Map<string, HTM
     prof: b.x + b.y + 0.1,
     desenha: () => {
       const [cx, cy] = iso(b.x, b.y)
-      boneco(ctx, Math.round(cx), Math.round(cy + TH / 2), b.passo)
+      const px = Math.round(cx)
+      const py = Math.round(cy + TH / 2)
+      // usa a folha de sprites se carregou, senão cai no boneco desenhado no código
+      const img = sprites.get(folha.src)
+      if (img?.naturalWidth) {
+        // a folha já vem com sombra própria embaixo dos pés
+        desenharFolha(ctx, img, px, py, b)
+      } else desenharBoneco(ctx, px, py, b.lado, b.andando, b.quadro, b.respira)
     },
   })
   itens.sort((a, z) => a.prof - z.prof).forEach((i) => i.desenha())
 
-  // nomes dos aparelhos por cima de tudo
-  ctx.font = '8px "Press Start 2P"'
-  ctx.textAlign = 'center'
+  // nomes dos aparelhos por cima de tudo, mas a placa fica transparente quando o boneco passa atrás dela
+  const [bx, by] = iso(b.x, b.y)
+  const corpo = { x0: bx - 14, x1: bx + 14, y0: by + TH / 2 - 66, y1: by + TH / 2 }
   for (const p of pecas) {
-    if (!p.label || !p.aparelho) continue
+    if (!p.aparelho) continue
     const [cx, cy] = iso(p.x, p.y)
-    const ty = cy + TH / 2 - (p.balcao ? 52 : 72)
-    if (p.aparelho === cena.ativo) {
-      const w = ctx.measureText(p.label).width + 12
-      ctx.fillStyle = '#ff8c2a'
-      ctx.fillRect(cx - w / 2, ty - 12, w, 16)
-      ctx.beginPath()
-      ctx.moveTo(cx - 5, ty + 4)
-      ctx.lineTo(cx + 5, ty + 4)
-      ctx.lineTo(cx, ty + 9)
-      ctx.fill()
-      ctx.fillStyle = '#16110e'
-    } else if (cena.vistos.includes(p.aparelho)) {
-      ctx.fillStyle = 'rgba(255,210,63,.75)'
-    } else {
-      ctx.fillStyle = 'rgba(242,230,214,.55)'
-    }
-    ctx.fillText(p.label, cx, ty)
+    const ty = cy + TH / 2 - (p.placa ?? 70)
+    const estilo =
+      p.aparelho === cena.ativo ? 'ativo' : p.aparelho === cena.hover ? 'hover' : cena.vistos.includes(p.aparelho) ? 'visto' : 'normal'
+    const tampa = cx + 40 > corpo.x0 && cx - 40 < corpo.x1 && ty + 4 > corpo.y0 && ty - 10 < corpo.y1
+    ctx.globalAlpha = tampa && estilo !== 'ativo' ? 0.3 : 1
+    etiqueta(ctx, cena.nomes[p.aparelho], cx, ty, estilo)
+    ctx.globalAlpha = 1
   }
-  ctx.textAlign = 'left'
 }

@@ -1,42 +1,93 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   W,
   H,
   andavel,
   aparelhoNoTile,
-  areaDaPeca,
   caminho,
   carregarSprites,
   desenhar,
+  entrada,
   inicio,
   pecaDoAparelho,
-  pecas,
+  pecaNoPonto,
   telaParaTile,
   type AparelhoId,
+  type Direcao,
   type Tile,
 } from '../game/sala'
+import type { Lado } from '../game/boneco'
+import type { Dir } from '../game/folhaBoneco'
+import { nomes, ui } from '../i18n'
 
-const props = defineProps<{ ativo: AparelhoId | null; vistos: AparelhoId[] }>()
+const props = defineProps<{ ativo: AparelhoId | null; vistos: AparelhoId[]; pronto: boolean }>()
 const emit = defineEmits<{ chegou: [id: AparelhoId | null] }>()
 
 const canvas = ref<HTMLCanvasElement>()
+const hover = ref<AparelhoId | null>(null)
 
-// quanto tempo leva pra andar um tile, em ms
-const PASSO = 150
+// quanto tempo leva pra andar um tile no clique, em ms
+const PASSO = 170
+// velocidade andando pelas setas, em px da tela por segundo
+const VELOCIDADE = 200
+// meia largura do boneco em tiles, pra ele não entrar dentro dos aparelhos
+const RAIO = 0.3
 
-let tile: Tile = [...inicio]
+// posição em tiles, mas pode ficar quebrada porque as setas andam livre pelo piso
+let pos: Tile = [...inicio]
 let anim: { de: Tile; para: Tile; inicio: number } | null = null
+let peloTeclado = false
+let ultimoQuadro = 0
 let rota: Tile[] = []
 let destino: Tile | null = null
 let ondeEstou: AparelhoId | null = null
+let lado: Lado = 'frente'
+let dir: Dir = 'baixo'
+let andouDesde = 0
 let raf = 0
 let sprites = new Map<string, HTMLImageElement>()
 
-// de onde sai a próxima rota: se tá no meio de um passo, conta a partir de onde ele vai parar
-const pontoDePartida = (): Tile => (anim ? anim.para : tile)
+// direções seguradas agora (teclado e botões da tela juntos)
+const seguradas = new Set<Direcao>()
+
+const arredondar = (t: Tile): Tile => [Math.round(t[0]), Math.round(t[1])]
+const pontoDePartida = (): Tile => (anim ? anim.para : arredondar(pos))
+
+// onde o boneco tá nesse instante, contando o meio do passo
+function posAgora(agora: number): Tile {
+  if (!anim) return pos
+  const t = Math.min((agora - anim.inicio) / PASSO, 1)
+  return [anim.de[0] + (anim.para[0] - anim.de[0]) * t, anim.de[1] + (anim.para[1] - anim.de[1]) * t]
+}
+
+// cabe ali? olha os quatro cantos do boneco
+function livre(x: number, y: number) {
+  for (const ax of [x - RAIO, x + RAIO]) for (const ay of [y - RAIO, y + RAIO]) if (!andavel(Math.round(ax), Math.round(ay))) return false
+  return true
+}
+
+function saiuDoAparelho() {
+  if (!ondeEstou) return
+  ondeEstou = null
+  emit('chegou', null)
+}
+
+function parou() {
+  // chegou da entrada, vira de frente pra quem tá vendo
+  if (entrando) {
+    entrando = false
+    dir = 'baixo'
+    lado = 'frente'
+  }
+  destino = null
+  ondeEstou = aparelhoNoTile(...arredondar(pos))
+  emit('chegou', ondeEstou)
+}
 
 function irPara(alvo: Tile) {
+  mexeu = true
+  entrando = false
   rota = caminho(pontoDePartida(), alvo)
   destino = rota.length ? alvo : null
 }
@@ -46,110 +97,190 @@ function irAoAparelho(id: AparelhoId) {
   if (p.usa) irPara(p.usa)
 }
 
-// um passo só, usado pelo teclado e pelos botões de seta
-function andar(dx: number, dy: number) {
-  if (anim) return
-  const prox: Tile = [tile[0] + dx, tile[1] + dy]
-  if (!andavel(...prox)) return
-  rota = [prox]
+// quando a intro some ele entra andando, a não ser que a pessoa já tenha mexido nele
+let mexeu = false
+let entrando = false
+function entrar() {
+  if (mexeu) return
+  rota = caminho(pontoDePartida(), entrada)
+  entrando = true
+}
+watch(
+  () => props.pronto,
+  (v) => v && entrar(),
+  { immediate: true },
+)
+
+function segurar(d: Direcao) {
+  seguradas.add(d)
+  mexeu = true
+  entrando = false
+  // teclado assume o controle e cancela o caminho do clique
+  rota = []
   destino = null
 }
+function soltar(d: Direcao) {
+  seguradas.delete(d)
+}
 
-function clicou(e: PointerEvent) {
+// as setas andam livre na direção da tela, então duas juntas dão uma diagonal de 45° de verdade
+// em vez de seguir a linha do piso, que é bem mais deitada
+function andarPelasSetas(dt: number) {
+  const vx = (seguradas.has('dir') ? 1 : 0) - (seguradas.has('esq') ? 1 : 0)
+  const vy = (seguradas.has('baixo') ? 1 : 0) - (seguradas.has('cima') ? 1 : 0)
+  if (!vx && !vy) return false
+  const passo = (VELOCIDADE * dt) / 1000 / Math.hypot(vx, vy)
+  // px da tela pra tiles, é a conta do iso ao contrário (tile tem 64 x 32)
+  const a = (vx * passo) / 32
+  const b = (vy * passo) / 16
+  const dx = (a + b) / 2
+  const dy = (b - a) / 2
+  // tenta cada eixo separado, assim ele escorrega encostado nos aparelhos em vez de travar
+  const antes: Tile = [...pos]
+  if (livre(pos[0] + dx, pos[1])) pos[0] += dx
+  if (livre(pos[0], pos[1] + dy)) pos[1] += dy
+  if (vy) lado = vy > 0 ? 'frente' : 'costas'
+  dir = vx > 0 ? 'dir' : vx < 0 ? 'esq' : vy > 0 ? 'baixo' : 'cima'
+  return pos[0] !== antes[0] || pos[1] !== antes[1]
+}
+
+function pontoNoCanvas(e: PointerEvent): Tile {
   // o canvas usa object-fit contain, então desconta as bordas vazias antes de converter
   const r = canvas.value!.getBoundingClientRect()
   const escala = Math.min(r.width / W, r.height / H)
-  const sx = (e.clientX - r.left - (r.width - W * escala) / 2) / escala
-  const sy = (e.clientY - r.top - (r.height - H * escala) / 2) / escala
+  return [(e.clientX - r.left - (r.width - W * escala) / 2) / escala, (e.clientY - r.top - (r.height - H * escala) / 2) / escala]
+}
 
-  // primeiro vê se clicou num aparelho (o desenho dele sobe acima do piso)
-  for (const p of [...pecas].reverse()) {
-    if (!p.aparelho) continue
-    const a = areaDaPeca(p)
-    if (sx >= a.x && sx <= a.x + a.w && sy >= a.y && sy <= a.y + a.h) return irAoAparelho(p.aparelho)
-  }
-
+function clicou(e: PointerEvent) {
+  const [sx, sy] = pontoNoCanvas(e)
+  const p = pecaNoPonto(sx, sy)
+  if (p?.aparelho) return irAoAparelho(p.aparelho)
   const [tx, ty] = telaParaTile(sx, sy)
-  const noTile = pecas.find((p) => p.x === tx && p.y === ty && p.aparelho)
-  if (noTile?.aparelho) return irAoAparelho(noTile.aparelho)
   if (andavel(tx, ty)) irPara([tx, ty])
 }
 
-const teclas: Record<string, Tile> = {
-  ArrowUp: [0, -1],
-  w: [0, -1],
-  ArrowRight: [1, 0],
-  d: [1, 0],
-  ArrowDown: [0, 1],
-  s: [0, 1],
-  ArrowLeft: [-1, 0],
-  a: [-1, 0],
+function moveu(e: PointerEvent) {
+  hover.value = pecaNoPonto(...pontoNoCanvas(e))?.aparelho ?? null
 }
 
-function tecla(e: KeyboardEvent) {
-  const d = teclas[e.key.length === 1 ? e.key.toLowerCase() : e.key]
-  if (!d) return
-  e.preventDefault()
-  andar(...d)
+const teclas: Record<string, Direcao> = {
+  ArrowUp: 'cima',
+  w: 'cima',
+  ArrowDown: 'baixo',
+  s: 'baixo',
+  ArrowLeft: 'esq',
+  a: 'esq',
+  ArrowRight: 'dir',
+  d: 'dir',
 }
+const qualTecla = (e: KeyboardEvent) => teclas[e.key.length === 1 ? e.key.toLowerCase() : e.key]
+
+function apertou(e: KeyboardEvent) {
+  const d = qualTecla(e)
+  if (!d || (e.target instanceof HTMLElement && e.target.closest('input, textarea'))) return
+  e.preventDefault()
+  segurar(d)
+}
+function largou(e: KeyboardEvent) {
+  const d = qualTecla(e)
+  if (d) soltar(d)
+}
+// se a janela perde o foco com tecla apertada, o keyup nunca chega
+const limpar = () => seguradas.clear()
 
 function loop(agora: number) {
-  // terminou o passo atual?
-  if (anim && agora - anim.inicio >= PASSO) {
-    tile = anim.para
-    anim = null
-    if (!rota.length) {
-      destino = null
-      ondeEstou = aparelhoNoTile(...tile)
-      emit('chegou', ondeEstou)
+  const dt = ultimoQuadro ? Math.min(agora - ultimoQuadro, 50) : 0
+  ultimoQuadro = agora
+  let andando = false
+
+  if (seguradas.size) {
+    // setas seguradas: se tava no meio de um passo do clique, para ali mesmo e segue livre
+    if (anim) {
+      pos = posAgora(agora)
+      anim = null
     }
-  }
-  // começa o próximo passo da rota
-  if (!anim && rota.length) {
-    if (ondeEstou) {
-      ondeEstou = null
-      emit('chegou', null)
+    peloTeclado = true
+    andando = andarPelasSetas(dt)
+    if (andando) saiuDoAparelho()
+  } else {
+    if (peloTeclado) {
+      peloTeclado = false
+      parou()
     }
-    anim = { de: tile, para: rota.shift()!, inicio: agora }
+    // terminou o passo atual?
+    if (anim && agora - anim.inicio >= PASSO) {
+      pos = anim.para
+      anim = null
+      if (!rota.length) parou()
+    }
+    // próximo passo da rota do clique
+    if (!anim) {
+      const prox = rota.shift()
+      if (prox) {
+        saiuDoAparelho()
+        // descendo na tela mostra a frente, subindo mostra as costas
+        const desce = prox[0] - pos[0] + (prox[1] - pos[1])
+        if (desce > 0.01) lado = 'frente'
+        if (desce < -0.01) lado = 'costas'
+        // se o passo mexe pro lado na tela usa o perfil, senão frente ou costas
+        const lateral = prox[0] - pos[0] - (prox[1] - pos[1])
+        dir = lateral > 0.01 ? 'dir' : lateral < -0.01 ? 'esq' : desce > 0 ? 'baixo' : 'cima'
+        anim = { de: [...pos], para: prox, inicio: agora }
+      }
+    }
+    andando = !!anim
   }
 
-  let bx = tile[0]
-  let by = tile[1]
-  let passo = 0
-  if (anim) {
-    const t = Math.min((agora - anim.inicio) / PASSO, 1)
-    bx = anim.de[0] + (anim.para[0] - anim.de[0]) * t
-    by = anim.de[1] + (anim.para[1] - anim.de[1]) * t
-    passo = t < 0.5 ? 1 : 2
-  }
+  if (andando && !andouDesde) andouDesde = agora
+  if (!andando) andouDesde = 0
+  const [bx, by] = posAgora(agora)
+  // ciclo de 4 quadros que continua de um passo pro outro sem resetar
+  const quadro = andando ? Math.floor((agora - andouDesde) / 95) % 4 : 0
+  const respira = Math.floor(agora / 700) % 2
 
   const ctx = canvas.value?.getContext('2d')
-  if (ctx) desenhar(ctx, sprites, { boneco: { x: bx, y: by, passo }, ativo: props.ativo, vistos: props.vistos, destino, agora })
+  if (ctx)
+    desenhar(ctx, sprites, {
+      boneco: { x: bx, y: by, lado, dir, andando, andandoHa: andouDesde ? agora - andouDesde : 0, quadro, respira },
+      ativo: props.ativo,
+      hover: hover.value,
+      vistos: props.vistos,
+      nomes: nomes.value,
+      destino,
+      agora,
+    })
   raf = requestAnimationFrame(loop)
 }
 
 onMounted(async () => {
-  window.addEventListener('keydown', tecla)
+  window.addEventListener('keydown', apertou)
+  window.addEventListener('keyup', largou)
+  window.addEventListener('blur', limpar)
   sprites = await carregarSprites()
   raf = requestAnimationFrame(loop)
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', tecla)
+  window.removeEventListener('keydown', apertou)
+  window.removeEventListener('keyup', largou)
+  window.removeEventListener('blur', limpar)
   cancelAnimationFrame(raf)
 })
 
-defineExpose({ irAoAparelho, andar })
+defineExpose({ irAoAparelho, segurar, soltar })
 </script>
 
 <template>
   <canvas
     ref="canvas"
     class="room"
+    :class="{ apontando: hover }"
     :width="W"
     :height="H"
-    aria-label="Sala da academia. Ande com as setas ou clique num aparelho."
+    :aria-label="ui.salaAria"
     @pointerdown="clicou"
+    @pointermove="moveu"
+    @pointerleave="hover = null"
   />
 </template>
 
@@ -160,7 +291,9 @@ defineExpose({ irAoAparelho, andar })
   height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
-  cursor: pointer;
   touch-action: manipulation;
+}
+.apontando {
+  cursor: url('../assets/cursor/mao.png') 9 0, pointer;
 }
 </style>
