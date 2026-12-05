@@ -266,6 +266,25 @@ export function somSoco() {
   chiado(c, efeitos, t, 0.025, 0.25, 'bandpass', 3200)
 }
 
+// código secreto: arpejo subindo rápido, tipo pegar vida extra em jogo antigo
+export function somSegredo() {
+  const c = pronto()
+  if (!c) return
+  const t = c.currentTime
+  ;[64, 67, 76, 72, 74, 79].forEach((m, i) => nota(c, efeitos, 'square', hz(m), t + i * 0.08, 0.1, 0.1))
+}
+
+// tiro no alvo: estalo seco e um "tim" metálico agudo logo depois
+export function somHeadshot() {
+  const c = pronto()
+  if (!c) return
+  const t = c.currentTime
+  chiado(c, efeitos, t, 0.05, 0.5, 'highpass', 2500)
+  nota(c, efeitos, 'sine', 180, t, 0.08, 0.4, 60)
+  nota(c, efeitos, 'triangle', 2300, t + 0.05, 0.35, 0.16)
+  nota(c, efeitos, 'triangle', 3450, t + 0.05, 0.25, 0.08)
+}
+
 // alongamento: um "fuuu" suave subindo quando os braços abrem e um mais baixinho descendo quando relaxa
 export function somAlongar(subindo: boolean) {
   const c = pronto()

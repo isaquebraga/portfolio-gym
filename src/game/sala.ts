@@ -263,10 +263,11 @@ export function letreiroApagado(agora: number) {
 }
 
 // letreiro neon numa placa presa na parede da esquerda, com uma piscada de vez em quando
-function letreiro(ctx: Ctx, agora: number) {
+// na festa do código secreto o neon pisca rápido sem parar
+function letreiro(ctx: Ctx, agora: number, festa: boolean) {
   const larg = 104
   const alt = 50
-  const pisca = letreiroApagado(agora)
+  const pisca = festa ? Math.floor(agora / 90) % 2 === 0 : letreiroApagado(agora)
   const topo = iso(0, 6.6)
 
   naParede(ctx, 'esq', [topo[0], topo[1] - 108], () => {
@@ -304,11 +305,45 @@ function letreiro(ctx: Ctx, agora: number) {
 }
 
 // pôster de corrida colado na parede da direita, em cima da esteira
-function poster(ctx: Ctx, sprites: Map<string, HTMLImageElement>) {
+const POSTER = 48
+const cantoDoPoster = (): Tile => {
+  const p = iso(5.8, 0)
+  return [p[0], p[1] - 112]
+}
+
+// o clique caiu no pôster? desfaz a inclinação da parede da direita (desce meio px a cada px pro lado)
+export function noPoster(sx: number, sy: number) {
+  const [x0, y0] = cantoDoPoster()
+  const u = sx - x0
+  const v = sy - y0 - u / 2
+  return u >= 0 && u <= POSTER && v >= 0 && v <= POSTER
+}
+
+// alvo de treino de mira desenhado pixel a pixel, aparece no lugar do pôster no easter egg
+function alvo(ctx: Ctx) {
+  const c = POSTER / 2
+  // placa clara com borda escura
+  ctx.fillStyle = '#16110e'
+  ctx.fillRect(2, 0, POSTER - 4, POSTER - 2)
+  ctx.fillStyle = '#f2e6d6'
+  ctx.fillRect(4, 2, POSTER - 8, POSTER - 6)
+  for (let y = 4; y < POSTER - 6; y++)
+    for (let x = 6; x < POSTER - 6; x++) {
+      const d = Math.hypot(x + 0.5 - c, y + 0.5 - (c - 2))
+      if (d > 18) continue
+      // anéis alternando vermelho e claro, com o miolo vermelho
+      ctx.fillStyle = Math.floor(d / 4) % 2 === 0 ? '#d8312b' : '#f2e6d6'
+      ctx.fillRect(x, y, 1, 1)
+    }
+  // furo do tiro bem no meio
+  ctx.fillStyle = '#16110e'
+  ctx.fillRect(c - 1, c - 3, 2, 2)
+}
+
+function poster(ctx: Ctx, sprites: Map<string, HTMLImageElement>, comAlvo: boolean) {
   const img = sprites.get(posterSrc)
   if (!img) return
-  const p = iso(5.8, 0)
-  naParede(ctx, 'dir', [p[0], p[1] - 112], () => ctx.drawImage(img, 0, 0))
+  naParede(ctx, 'dir', cantoDoPoster(), () => (comAlvo ? alvo(ctx) : ctx.drawImage(img, 0, 0)))
 }
 
 // tatame como uma placa de borracha um pouquinho alta, pra não parecer sombra
@@ -465,16 +500,19 @@ export interface Cena {
   nomes: Record<AparelhoId, string>
   destino: Tile | null
   agora: number
+  // easter eggs: neon piscando na festa do código secreto e o alvo no lugar do pôster
+  festa?: boolean
+  alvo?: boolean
 }
 
 export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena: Cena) {
   ctx.imageSmoothingEnabled = false
   ctx.clearRect(0, 0, W, H)
   paredes(ctx)
-  letreiro(ctx, cena.agora)
+  letreiro(ctx, cena.agora, !!cena.festa)
   piso(ctx)
   portao(ctx, cena.agora)
-  poster(ctx, sprites)
+  poster(ctx, sprites, !!cena.alvo)
 
   // brilho pulsando embaixo do aparelho ativo
   if (cena.ativo) {

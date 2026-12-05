@@ -174,7 +174,7 @@ const setas: { label: string; d: Direcao }[] = [
 <template>
   <main class="game">
     <div ref="palco" class="stage">
-      <RoomCanvas ref="sala" :ativo="ativo" :vistos="vistos" :pronto="pronto" @chegou="chegou" />
+      <RoomCanvas ref="sala" :ativo="ativo" :vistos="vistos" :pronto="pronto" @chegou="chegou" @segredo="(t) => avisar(ui.segredos[t])" />
 
       <header class="hud">
         <h1 class="name">ISAQUE BRAGA</h1>

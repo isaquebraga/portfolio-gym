@@ -19,6 +19,7 @@ export const textos = {
     // plaquinha em cima do boneco nos aparelhos que dá pra usar
     toque: 'TOQUE',
     acoes: { soco: 'SOCAR', correr: 'CORRER' },
+    segredos: { konami: '+30 VIDAS', headshot: 'HEADSHOT!' },
     andar: { cima: 'Andar pra cima', esq: 'Andar pra esquerda', dir: 'Andar pra direita', baixo: 'Andar pra baixo' } as Record<Direcao, string>,
     maisUm: (secao: string) => `+1 APARELHO · ${secao}`,
     completo: 'TREINO COMPLETO!',
@@ -57,6 +58,7 @@ export const textos = {
     salaAria: 'Gym room. Walk with the arrow keys or click a machine.',
     toque: 'TAP',
     acoes: { soco: 'PUNCH', correr: 'RUN' },
+    segredos: { konami: '+30 LIVES', headshot: 'HEADSHOT!' },
     andar: { cima: 'Walk up', esq: 'Walk left', dir: 'Walk right', baixo: 'Walk down' } as Record<Direcao, string>,
     maisUm: (secao: string) => `+1 MACHINE · ${secao}`,
     completo: 'WORKOUT COMPLETE!',

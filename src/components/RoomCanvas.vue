@@ -12,6 +12,7 @@ import {
   entrada,
   inicio,
   letreiroApagado,
+  noPoster,
   pecaDoAparelho,
   pecaNoPonto,
   telaParaTile,
@@ -21,12 +22,12 @@ import {
   viradoPara,
 } from '../game/sala'
 import type { Lado } from '../game/boneco'
-import { DURACAO, pancadas, quadroAlongando, type Acao, type Dir } from '../game/folhaBoneco'
-import { somAlongar, somLetreiro, somPasso, somSoco } from '../game/som'
+import { DURACAO, folha, pancadas, quadroAlongando, type Acao, type Dir } from '../game/folhaBoneco'
+import { somAlongar, somHeadshot, somLetreiro, somPasso, somSegredo, somSoco } from '../game/som'
 import { nomes, ui } from '../i18n'
 
 const props = defineProps<{ ativo: AparelhoId | null; vistos: AparelhoId[]; pronto: boolean }>()
-const emit = defineEmits<{ chegou: [id: AparelhoId | null] }>()
+const emit = defineEmits<{ chegou: [id: AparelhoId | null]; segredo: [tipo: 'konami' | 'headshot'] }>()
 
 const canvas = ref<HTMLCanvasElement>()
 const hover = ref<AparelhoId | null>(null)
@@ -59,6 +60,14 @@ let raf = 0
 // soco no saco ou corrida na esteira acontecendo agora
 let acao: { tipo: Acao['tipo']; inicio: number } | null = null
 let ultimoSomAcao = -1
+// easter eggs: o código konami faz uma festa e cinco cliques no pôster trocam ele por um alvo
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']
+const FESTA = 2600
+let teclasDigitadas: string[] = []
+let festaDesde = -Infinity
+let cliquesPoster = 0
+let ultimoCliquePoster = 0
+let alvoAte = 0
 // no celular a plaquinha fala em tocar em vez de apertar E
 const toque = matchMedia('(pointer: coarse)').matches
 let sprites = new Map<string, HTMLImageElement>()
@@ -182,8 +191,26 @@ function pontoNoCanvas(e: PointerEvent): Tile {
   return [(e.clientX - r.left - (r.width - W * escala) / 2) / escala, (e.clientY - r.top - (r.height - H * escala) / 2) / escala]
 }
 
+function clicouNoPoster() {
+  const agora = performance.now()
+  if (agora < alvoAte) {
+    // com o alvo na parede cada clique é mais um tiro
+    somHeadshot()
+    return
+  }
+  // os cinco cliques têm que vir em sequência, parou um tempinho começa de novo
+  cliquesPoster = agora - ultimoCliquePoster < 1200 ? cliquesPoster + 1 : 1
+  ultimoCliquePoster = agora
+  if (cliquesPoster < 5) return
+  cliquesPoster = 0
+  alvoAte = agora + 8000
+  somHeadshot()
+  emit('segredo', 'headshot')
+}
+
 function clicou(e: PointerEvent) {
   const [sx, sy] = pontoNoCanvas(e)
+  if (noPoster(sx, sy)) return clicouNoPoster()
   const p = pecaNoPonto(sx, sy)
   // clicar no aparelho em que ele já tá faz ele usar o aparelho de novo
   if (p?.aparelho && p.aparelho === ondeEstou && usar()) return
@@ -211,6 +238,15 @@ const qualTecla = (e: KeyboardEvent) => teclas[e.key.length === 1 ? e.key.toLowe
 function apertou(e: KeyboardEvent) {
   const alvo = e.target instanceof HTMLElement ? e.target : null
   if (alvo?.closest('input, textarea')) return
+  if (!e.repeat) {
+    teclasDigitadas = [...teclasDigitadas, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-KONAMI.length)
+    if (teclasDigitadas.join() === KONAMI.join()) {
+      teclasDigitadas = []
+      festaDesde = performance.now()
+      somSegredo()
+      emit('segredo', 'konami')
+    }
+  }
   // E ou espaço usam o aparelho. com botão ou link focado o espaço é dele, e só segura a tecla se usou mesmo,
   // pra não travar a rolagem da página à toa
   const usa = e.key === 'e' || e.key === 'E' || e.key === ' '
@@ -305,7 +341,9 @@ function loop(agora: number) {
   const dica = tipoAqui && !acao && !andando ? `${toque ? ui.value.toque : 'E'}: ${ui.value.acoes[tipoAqui]}` : undefined
 
   // alongamento: sobe o som quando os braços abrem (quadro 4) e desce quando ele relaxa (quadro 6)
-  const paradoHa = parouDesde ? agora - parouDesde : 0
+  // na festa ele faz o alongamento completo na hora, onde estiver
+  const festa = agora - festaDesde < FESTA
+  const paradoHa = festa && !andando ? folha.alongar.espera + agora - festaDesde : parouDesde ? agora - parouDesde : 0
   const alonga = andando ? -1 : quadroAlongando(paradoHa)
   if (alonga !== ultimoAlonga && (alonga === 4 || alonga === 6)) somAlongar(alonga === 4)
   ultimoAlonga = alonga
@@ -315,6 +353,8 @@ function loop(agora: number) {
     desenhar(ctx, sprites, {
       boneco: { x: bx, y: by, lado, dir, andando, andandoHa: andouDesde ? agora - andouDesde : 0, paradoHa, quadro, respira, acao: acaoAgora },
       dica,
+      festa,
+      alvo: agora < alvoAte,
       ativo: props.ativo,
       hover: hover.value,
       vistos: props.vistos,
