@@ -4,12 +4,11 @@ import { ref } from 'vue'
 
 const CHAVE = 'portfolio-gym:som'
 
-// começa desligado: quem abre no trabalho não leva susto, e quem liga uma vez fica com som nas próximas
 function salvo() {
   try {
-    return localStorage.getItem(CHAVE) === 'on'
+    return localStorage.getItem(CHAVE) !== 'off'
   } catch {
-    return false
+    return true
   }
 }
 
