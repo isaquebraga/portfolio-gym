@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
 import RoomCanvas from './RoomCanvas.vue'
 import TerminalPanel from './TerminalPanel.vue'
 import { aparelhos, escolherIdioma, idioma, idiomas, textos, ui, type Idioma } from '../i18n'
@@ -128,6 +128,12 @@ function atualizarLink(id: AparelhoId | null) {
   if (location.hash !== hash) history.replaceState(null, '', `${location.pathname}${location.search}${hash}`)
 }
 watch(idioma, () => atualizarLink(ativo.value))
+
+// o título da aba mostra a seção aberta, no idioma atual
+watchEffect(() => {
+  const a = aparelhos.value.find((x) => x.id === ativo.value)
+  document.title = a ? `${a.secao} | Isaque Braga` : 'Isaque Braga | Portfolio Gym'
+})
 
 function chegou(id: AparelhoId | null) {
   ativo.value = id
