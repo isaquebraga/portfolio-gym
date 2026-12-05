@@ -11,7 +11,7 @@ import lockersSrc from '../assets/sprites/lockers.png'
 import plateSrc from '../assets/sprites/plate_tree.png'
 import duffelSrc from '../assets/sprites/duffel_bag.png'
 import posterSrc from '../assets/sprites/poster_runner.png'
-import correioSrc from '../assets/sprites/correio.png'
+import correioAbertoSrc from '../assets/sprites/correio_aberto.png'
 import correioVazioSrc from '../assets/sprites/correio_vazio.png'
 
 export type AparelhoId = Aparelho['id']
@@ -43,7 +43,7 @@ export interface Peca {
   sprite?: string
   // quantos px do topo do sprite até o pé dele (os de 64px pisam em 56)
   base?: number
-  // sprite de quando a seção já foi vista, a caixa de correio abaixa a bandeira
+  // sprite de quando a seção já foi vista: a caixa de correio começa aberta com a carta e depois fecha
   spriteVisto?: string
   // altura da placa com o nome, acima do pé (os aparelhos altos usam 70)
   placa?: number
@@ -62,7 +62,7 @@ export const pecas: Peca[] = [
   { x: 0, y: 7, sprite: lockersSrc },
   { x: 3, y: 7, sprite: plateSrc, aparelho: 'educacao', usa: [3, 6] },
   { x: 1, y: 7, sprite: duffelSrc, base: 25 },
-  { x: 1, y: 0, sprite: correioSrc, spriteVisto: correioVazioSrc, aparelho: 'contato', usa: [1, 1], placa: 58 },
+  { x: 1, y: 0, sprite: correioAbertoSrc, spriteVisto: correioVazioSrc, aparelho: 'contato', usa: [1, 1], placa: 58 },
 ]
 
 // tatames de borracha embaixo da área de força e do saco (de x0,y0 até x1,y1, sem incluir o fim)
@@ -492,8 +492,8 @@ function carta(ctx: Ctx, x: number, y: number) {
   ctx.fillRect(x + 5, y + 4, 1, 2)
 }
 
-// quanto tempo a carta leva subindo e sumindo depois que ele pega
-export const CARTA_SAINDO = 700
+// quanto tempo a carta leva saindo da caixa depois que ele pega, aí a portinha fecha
+export const CARTA_SAINDO = 300
 
 // plaquinha no chão embaixo dele dizendo como usar o aparelho
 // no computador vem uma teclinha desenhada com a letra, no celular só o texto
@@ -587,7 +587,9 @@ export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena:
       const [cx, cy] = iso(p.x, p.y)
       const fy = cy + TH / 2
       const visto = p.aparelho && cena.vistos.includes(p.aparelho)
-      const src = visto && p.spriteVisto ? p.spriteVisto : p.sprite
+      // enquanto a carta tá saindo a caixa ainda fica aberta
+      const pegando = p.aparelho === 'contato' && visto && (cena.cartaHa ?? Infinity) < CARTA_SAINDO
+      const src = visto && p.spriteVisto && !pegando ? p.spriteVisto : p.sprite
       const img = src && sprites.get(src)
       if (!img) return
       sombra(ctx, cx, fy - 2, img.width / 2.4, 9, 0.3)
@@ -601,15 +603,16 @@ export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena:
         ctx.restore()
       } else ctx.drawImage(img, Math.round(cx - img.width / 2), Math.round(fy - (p.base ?? 56)))
 
-      // a caixa de correio tem uma carta esperando até ele ver o contato, aí ela sobe e some
+      // a carta fica saindo do vão da portinha até ele ver o contato
+      // ela mexe 1px pra fora e pra dentro, e quando ele pega desliza pra fora sumindo
       if (p.aparelho === 'contato') {
-        const x = Math.round(cx - img.width / 2) + 8
-        const y = Math.round(fy - (p.base ?? 56)) + 25
-        if (!visto) carta(ctx, x, y - (Math.floor(cena.agora / 600) % 2))
-        else if (cena.cartaHa !== undefined && cena.cartaHa < CARTA_SAINDO) {
-          const t = cena.cartaHa / CARTA_SAINDO
+        const x = Math.round(cx - img.width / 2) + 7
+        const y = Math.round(fy - (p.base ?? 56)) + 32
+        if (!visto) carta(ctx, x - (Math.floor(cena.agora / 600) % 2), y)
+        else if (pegando) {
+          const t = cena.cartaHa! / CARTA_SAINDO
           ctx.globalAlpha = 1 - t
-          carta(ctx, x, Math.round(y - t * 22))
+          carta(ctx, Math.round(x - t * 6), Math.round(y + t * 3))
           ctx.globalAlpha = 1
         }
       }
