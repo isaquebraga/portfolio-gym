@@ -11,8 +11,17 @@ export const idiomas: Idioma[] = ['pt', 'en']
 
 const CHAVE = 'portfolio-gym:idioma'
 
+// alguns navegadores bloqueiam o localStorage (cookies desligados, por exemplo) e aí ele dá erro em vez de devolver null
+function lerSalvo() {
+  try {
+    return localStorage.getItem(CHAVE)
+  } catch {
+    return null
+  }
+}
+
 function inicial(): Idioma {
-  const salvo = localStorage.getItem(CHAVE)
+  const salvo = lerSalvo()
   if (idiomas.includes(salvo as Idioma)) return salvo as Idioma
   // quem não tem o navegador em português provavelmente lê melhor em inglês
   return navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en'
@@ -22,7 +31,11 @@ export const idioma = ref<Idioma>(inicial())
 
 export function escolherIdioma(i: Idioma) {
   idioma.value = i
-  localStorage.setItem(CHAVE, i)
+  try {
+    localStorage.setItem(CHAVE, i)
+  } catch {
+    // sem localStorage só não lembra na próxima visita
+  }
 }
 
 // avisa o navegador e o leitor de tela de qual idioma tá na página
