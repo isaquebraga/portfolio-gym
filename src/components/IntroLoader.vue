@@ -21,6 +21,8 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 // o navegador só deixa tocar som depois de um clique, então com som ligado a intro espera o start
 // quem deixou o som desligado entra direto
 const esperando = ref(somLigado.value)
+// no celular não tem tecla, então a dica fala em tocar na tela
+const toque = matchMedia('(pointer: coarse)').matches
 
 let raf = 0
 let doneTimer = 0
@@ -112,7 +114,7 @@ onBeforeUnmount(() => {
         <!-- some assim que a pessoa aperta, aí a barra começa a encher -->
         <button v-if="esperando" class="start" @click="comecar">
           <span class="pisca">{{ ui.start }}</span>
-          <small>{{ ui.startDica }}</small>
+          <small>{{ toque ? ui.startDicaToque : ui.startDica }}</small>
         </button>
       </div>
 
