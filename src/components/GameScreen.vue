@@ -5,6 +5,7 @@ import TerminalPanel from './TerminalPanel.vue'
 import { aparelhos, escolherIdioma, idioma, idiomas, textos, ui, type Idioma } from '../i18n'
 import type { AparelhoId, Direcao } from '../game/sala'
 import { alternarSom, destravar, liberarMusica, somConcluido, somLigado, somTreino } from '../game/som'
+import { lerVistos, salvarVistos, voltou } from '../game/progresso'
 import beltIcon from '../assets/icons/championship_belt.png'
 import flagBr from '../assets/flags/br.png'
 import flagUs from '../assets/flags/us.png'
@@ -18,6 +19,7 @@ watch(
     if (!p) return
     inicioTreino = performance.now()
     liberarMusica()
+    if (voltou) avisar(ui.value.bemVindo, 2600)
     // abriu com #projetos (ou outro aparelho) no link, então ele já vai andando pra lá
     seguirLink()
   },
@@ -25,14 +27,18 @@ watch(
 // aparelho onde o boneco tá agora, acende na sala e abre a seção no painel
 // fora de qualquer aparelho o painel volta pro texto de boas-vindas
 const ativo = ref<AparelhoId | null>(null)
-const vistos = ref<AparelhoId[]>([])
+// quem já veio antes continua com os aparelhos que tinha visto
+const vistos = ref<AparelhoId[]>(lerVistos())
+watch(vistos, (v) => salvarVistos(v), { deep: true })
 const toast = ref('')
 // painel grande no meio da sala quando ele termina todos os aparelhos
 const campeao = ref(false)
 let toastTimer = 0
 let campeaoTimer = 0
 // o cronômetro do treino começa quando a intro some e para no último aparelho
+// o tempo só vale se a pessoa fez o treino todo de uma vez, então quem voltou no meio fica sem tempo
 let inicioTreino = 0
+let treinoDoZero = vistos.value.length === 0
 const tempoTreino = ref('')
 
 function formatarTempo(ms: number) {
@@ -61,14 +67,22 @@ function mostrar(id: AparelhoId) {
   avisar(ui.value.maisUm(a.secao.toUpperCase()))
 }
 
-function avisar(msg: string) {
+function avisar(msg: string, ms = 1800) {
   toast.value = msg
   clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => (toast.value = ''), 1800)
+  toastTimer = window.setTimeout(() => (toast.value = ''), ms)
+}
+
+// zera o treino pra fazer de novo, aí o cronômetro também começa do zero
+function recomecar() {
+  vistos.value = []
+  treinoDoZero = true
+  inicioTreino = performance.now()
+  avisar(ui.value.recomecado)
 }
 
 function comemorar() {
-  tempoTreino.value = formatarTempo(performance.now() - inicioTreino)
+  tempoTreino.value = treinoDoZero ? formatarTempo(performance.now() - inicioTreino) : ''
   campeao.value = true
   somConcluido()
   // espera um pouquinho antes de deixar fechar, senão o mesmo clique que levou ele no aparelho já fecha
@@ -181,6 +195,7 @@ const setas: { label: string; d: Direcao }[] = [
         <div class="role">{{ ui.cargo }}</div>
         <div class="treino" :aria-label="ui.treinoAria(vistos.length, total)">
           {{ ui.treino }}&nbsp;<i v-for="n in total" :key="n" :class="{ on: n <= vistos.length }" />&nbsp;{{ vistos.length }}/{{ total }}
+          <button v-if="vistos.length" class="recomecar" :title="ui.recomecar" :aria-label="ui.recomecar" @click="recomecar">↺</button>
         </div>
         <!-- atalho pra quem não quer jogar e só quer ler o currículo -->
         <div class="curriculo">
@@ -232,7 +247,7 @@ const setas: { label: string; d: Direcao }[] = [
             <img :src="beltIcon" alt="" />
             <strong>{{ ui.completo }}</strong>
             <span class="conta">{{ total }}/{{ total }} · {{ ui.campeao }}</span>
-            <span class="tempo">{{ ui.tempo(tempoTreino) }}</span>
+            <span v-if="tempoTreino" class="tempo">{{ ui.tempo(tempoTreino) }}</span>
             <p>{{ ui.campeaoTexto }}</p>
           </div>
         </div>
@@ -300,6 +315,23 @@ const setas: { label: string; d: Direcao }[] = [
 }
 .treino i.on {
   background: var(--accent);
+}
+/* botãozinho de zerar o treino, o hud não pega clique então ele precisa liberar */
+.recomecar {
+  pointer-events: auto;
+  margin-left: 4px;
+  width: 20px;
+  height: 20px;
+  line-height: 14px;
+  font-size: 18px;
+  background: var(--panel);
+  border: 2px solid #3a2a1f;
+  opacity: 0.7;
+}
+.recomecar:hover,
+.recomecar:focus-visible {
+  border-color: var(--second);
+  opacity: 1;
 }
 
 /* o hud não pega clique pra não atrapalhar a sala, mas os botões do currículo precisam */

@@ -3,6 +3,7 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 import spinSheet from '../assets/sprites/dumbbells_spin.png'
 import { ui } from '../i18n'
 import { destravar, somCarregado, somCarregando, somLigado } from '../game/som'
+import { voltou } from '../game/progresso'
 
 const props = withDefaults(
   defineProps<{
@@ -37,7 +38,8 @@ function loadImage(src: string) {
 }
 
 function carregar() {
-  const duration = reducedMotion ? 800 : props.minDuration
+  // quem já veio antes não precisa esperar a barra toda de novo
+  const duration = reducedMotion ? 800 : voltou ? 900 : props.minDuration
   const start = performance.now()
   let ultimoBip = 0
 
