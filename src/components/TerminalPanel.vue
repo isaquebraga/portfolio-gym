@@ -173,10 +173,10 @@ h2 {
 .txt {
   margin-bottom: 10px;
 }
-/* a foto tem 72px e aparece no dobro, com moldura laranja e sombra dura igual as placas do jogo */
+/* foto de verdade com moldura laranja e sombra dura igual as placas do jogo
+   o arquivo tem o dobro do tamanho pra ficar nítida em tela de celular */
 .foto {
   display: block;
-  image-rendering: pixelated;
   border: 3px solid var(--accent);
   box-shadow: 5px 5px 0 #0b0908;
   margin: 2px 0 16px;

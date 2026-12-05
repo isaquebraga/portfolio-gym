@@ -2,7 +2,7 @@
 // o texto vem do meu currículo, resumido (sem telefone). a versão em inglês fica em aparelhos.en.ts
 
 import type { IconePixel } from './iconesPixel'
-import fotoSrc from '../assets/foto/eu.png'
+import fotoSrc from '../assets/foto/eu.jpg'
 
 export interface Link {
   label: string
@@ -43,7 +43,7 @@ export interface Aparelho {
   // cursos complementares por categoria, ficam num bloco separado da linha do tempo
   cursos?: Grupo[]
   links?: Link[]
-  // foto pixelada que aparece no sobre mim
+  // foto que aparece no sobre mim
   foto?: { src: string; alt: string }
 }
 

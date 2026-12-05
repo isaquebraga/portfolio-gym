@@ -1,6 +1,6 @@
 // conteúdo dos aparelhos em inglês, mesma ordem e mesmos ids do português
 import type { Aparelho } from './aparelhos'
-import fotoSrc from '../assets/foto/eu.png'
+import fotoSrc from '../assets/foto/eu.jpg'
 
 export const aparelhosEn: Aparelho[] = [
   {
