@@ -23,7 +23,8 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 // quem deixou o som desligado entra direto
 const esperando = ref(somLigado.value)
 // no celular não tem tecla, então a dica fala em tocar na tela
-const toque = matchMedia('(pointer: coarse)').matches
+// hover none pega só aparelho em que o toque é o jeito principal, notebook com tela de toque fica de fora
+const toque = matchMedia('(hover: none)').matches
 
 let raf = 0
 let doneTimer = 0

@@ -77,7 +77,9 @@ watch(
   },
 )
 // no celular a plaquinha fala em tocar em vez de apertar E
-const toque = matchMedia('(pointer: coarse)').matches
+// começa pelo jeito principal de usar o aparelho e depois segue o último que a pessoa usou,
+// assim notebook com tela de toque mostra o E pra quem tá no teclado
+let toque = matchMedia('(hover: none)').matches
 let sprites = new Map<string, HTMLImageElement>()
 
 // direções seguradas agora (teclado e botões da tela juntos)
@@ -219,6 +221,7 @@ function clicouNoPoster() {
 function clicou(e: PointerEvent) {
   // enquanto a intro tá na tela a sala não responde
   if (!props.pronto) return
+  toque = e.pointerType === 'touch'
   const [sx, sy] = pontoNoCanvas(e)
   if (noPoster(sx, sy)) return clicouNoPoster()
   const p = pecaNoPonto(sx, sy)
@@ -248,6 +251,7 @@ const qualTecla = (e: KeyboardEvent) => teclas[e.key.length === 1 ? e.key.toLowe
 function apertou(e: KeyboardEvent) {
   // a tecla que a pessoa aperta pra passar da intro não pode mexer no boneco escondido atrás dela
   if (!props.pronto) return
+  toque = false
   const alvo = e.target instanceof HTMLElement ? e.target : null
   if (alvo?.closest('input, textarea')) return
   if (!e.repeat) {
