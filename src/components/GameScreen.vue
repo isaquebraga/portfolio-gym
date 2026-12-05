@@ -118,6 +118,7 @@ function chegou(id: AparelhoId | null) {
   ativo.value = id
   atualizarLink(id)
   if (!id) return
+  mostrarPainel()
   somTreino()
   mostrar(id)
 }
@@ -136,9 +137,20 @@ onBeforeUnmount(() => {
   fecharCampeao()
 })
 
+const palco = ref<HTMLElement>()
+const terminal = ref<InstanceType<typeof TerminalPanel>>()
+
 // pelo menu o boneco vai andando até lá e a seção abre quando ele chega
 function escolher(id: AparelhoId) {
+  // no celular o menu fica lá embaixo, então sobe a página pra pessoa ver ele andando
+  if (palco.value && palco.value.getBoundingClientRect().top < -40) window.scrollTo({ top: 0, behavior: 'smooth' })
   sala.value?.irAoAparelho(id)
+}
+
+// em tela baixa o painel pode estar todo fora da tela quando ele chega, aí desce até o começo da seção
+function mostrarPainel() {
+  const el = terminal.value?.$el as HTMLElement | undefined
+  if (el && el.getBoundingClientRect().top > innerHeight - 120) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 // direcional da tela: dá pra segurar, e no celular dá pra apertar dois juntos pra ir na diagonal
@@ -152,7 +164,7 @@ const setas: { label: string; d: Direcao }[] = [
 
 <template>
   <main class="game">
-    <div class="stage">
+    <div ref="palco" class="stage">
       <RoomCanvas ref="sala" :ativo="ativo" :vistos="vistos" :pronto="pronto" @chegou="chegou" />
 
       <header class="hud">
@@ -234,7 +246,7 @@ const setas: { label: string; d: Direcao }[] = [
       <div class="hint">{{ ui.dica }}</div>
     </div>
 
-    <TerminalPanel :painel="painel" :vistos="vistos" @escolher="escolher" />
+    <TerminalPanel ref="terminal" :painel="painel" :vistos="vistos" @escolher="escolher" />
   </main>
 </template>
 
@@ -513,6 +525,28 @@ const setas: { label: string; d: Direcao }[] = [
   .hint {
     display: none;
   }
+  /* tela estreita: botões do canto menores e o cargo quebra linha em vez de passar por baixo do som */
+  .hud {
+    top: 16px;
+    left: 16px;
+  }
+  .name,
+  .role {
+    max-width: calc(100vw - 150px);
+  }
+  .cantos {
+    top: 16px;
+    right: 16px;
+    gap: 6px;
+  }
+  .cantos button {
+    padding: 2px;
+  }
+  .idiomas img,
+  .som svg {
+    width: 28px;
+    height: 19px;
+  }
   .pad {
     right: 16px;
     left: auto;
@@ -536,6 +570,70 @@ const setas: { label: string; d: Direcao }[] = [
   .placa img {
     width: 88px;
     height: 88px;
+  }
+}
+
+/* celular em pé: o topo e o direcional saem de cima da sala e ficam acima e abaixo dela,
+   assim nada cobre os aparelhos nem em tela pequena */
+@media (max-width: 900px) and (orientation: portrait) {
+  .stage {
+    height: auto;
+    min-height: 0;
+    padding-bottom: 104px;
+    display: flex;
+    flex-direction: column;
+  }
+  /* no html a sala vem antes, aqui o topo sobe pra cima dela */
+  .hud {
+    order: -1;
+    position: relative;
+    top: 0;
+    left: 0;
+    padding: 16px 16px 4px;
+  }
+  .stage :deep(.room) {
+    height: auto;
+  }
+  .pad {
+    bottom: 12px;
+    grid-template-columns: repeat(3, 42px);
+    grid-template-rows: repeat(3, 42px);
+  }
+}
+
+/* celular deitado: empilhar deixaria o painel escondido embaixo, então volta pro lado a lado, mais apertado */
+@media (orientation: landscape) and (max-height: 500px) {
+  .game {
+    height: 100vh;
+    height: 100dvh;
+    grid-template-columns: 1fr minmax(300px, 42%);
+  }
+  .stage {
+    height: auto;
+    min-height: 0;
+  }
+  .pad {
+    left: 12px;
+    right: auto;
+    bottom: 12px;
+    grid-template-columns: repeat(3, 34px);
+    grid-template-rows: repeat(3, 34px);
+  }
+  .toast {
+    left: auto;
+    right: 12px;
+    bottom: 12px;
+  }
+  .placa {
+    gap: 6px;
+    padding: 14px 16px;
+  }
+  .placa img {
+    width: 64px;
+    height: 64px;
+  }
+  .placa p {
+    font-size: 19px;
   }
 }
 </style>

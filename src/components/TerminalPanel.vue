@@ -341,6 +341,36 @@ h4 {
   }
 }
 
+/* celular deitado: painel do lado da sala com pouca altura, então o menu vira duas colunas */
+@media (orientation: landscape) and (max-height: 500px) {
+  .panel {
+    border-top: 0;
+    border-left: 3px solid var(--accent);
+    overflow: hidden;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .content {
+    overflow-y: auto;
+  }
+  .goto {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .goto-title {
+    grid-column: 1 / -1;
+  }
+  .goto button {
+    font-size: 17px;
+    padding: 3px 6px;
+    gap: 6px;
+  }
+  .goto button img {
+    width: 20px;
+    height: 20px;
+  }
+}
+
 @keyframes entra {
   from {
     opacity: 0;
