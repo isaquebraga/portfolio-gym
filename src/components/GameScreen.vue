@@ -75,7 +75,8 @@ function avisar(msg: string, ms = 1800) {
 
 // zera o treino pra fazer de novo, aí o cronômetro também começa do zero
 function recomecar() {
-  vistos.value = []
+  // se ele tá parado num aparelho, esse já conta, senão teria que sair e voltar
+  vistos.value = ativo.value ? [ativo.value] : []
   treinoDoZero = true
   inicioTreino = performance.now()
   avisar(ui.value.recomecado)
