@@ -67,16 +67,19 @@ function carregar() {
   raf = requestAnimationFrame(tick)
 }
 
-async function comecar() {
+// a barra começa na hora e o áudio liga em paralelo, sem esperar ele
+// antes ela esperava o áudio, e no celular isso travava até um segundo toque
+function comecar() {
   if (!esperando.value) return
   esperando.value = false
   tirarEscuta()
-  await destravar()
+  destravar()
   carregar()
 }
 
+// no celular o navegador só libera o áudio quando o dedo sai da tela, por isso pointerup e não pointerdown
 function tirarEscuta() {
-  window.removeEventListener('pointerdown', comecar)
+  window.removeEventListener('pointerup', comecar)
   window.removeEventListener('keydown', comecar)
 }
 
@@ -86,7 +89,7 @@ onMounted(() => {
 
   if (!esperando.value) return carregar()
   // qualquer clique ou tecla serve, não precisa acertar o botão
-  window.addEventListener('pointerdown', comecar)
+  window.addEventListener('pointerup', comecar)
   window.addEventListener('keydown', comecar)
 })
 
@@ -114,7 +117,7 @@ onBeforeUnmount(() => {
       <div class="meio">
         <div class="spinner" :style="{ backgroundImage: `url(${spinSheet})` }" aria-hidden="true" />
         <!-- some assim que a pessoa aperta, aí a barra começa a encher -->
-        <button v-if="esperando" class="start" @click="comecar">
+        <button v-if="esperando" class="start">
           <span class="pisca">{{ ui.start }}</span>
           <small>{{ toque ? ui.startDicaToque : ui.startDica }}</small>
         </button>

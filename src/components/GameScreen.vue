@@ -139,13 +139,14 @@ function chegou(id: AparelhoId | null) {
 
 // o navegador só libera o áudio depois de um clique ou tecla, aí a música começa
 onMounted(() => {
-  window.addEventListener('pointerdown', destravar)
+  // pointerup porque no celular o áudio só pode ligar quando o dedo sai da tela
+  window.addEventListener('pointerup', destravar)
   window.addEventListener('keydown', destravar)
   // colar outro link com # na mesma aba também leva ele até lá
   window.addEventListener('hashchange', seguirLink)
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('pointerdown', destravar)
+  window.removeEventListener('pointerup', destravar)
   window.removeEventListener('keydown', destravar)
   window.removeEventListener('hashchange', seguirLink)
   pararPeloDedo()

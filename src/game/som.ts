@@ -83,7 +83,8 @@ export function liberarMusica() {
 // liga o áudio no primeiro clique ou tecla da pessoa
 export async function destravar() {
   if (!ctx) montar()
-  if (somLigado.value && ctx!.state !== 'running') await ctx!.resume()
+  // se o navegador recusar (toque que não conta como gesto), tenta de novo no próximo
+  if (somLigado.value && ctx!.state !== 'running') await ctx!.resume().catch(() => {})
   if (somLigado.value) tocarMusica()
 }
 
