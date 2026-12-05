@@ -142,15 +142,24 @@ const terminal = ref<InstanceType<typeof TerminalPanel>>()
 
 // pelo menu o boneco vai andando até lá e a seção abre quando ele chega
 function escolher(id: AparelhoId) {
+  clearTimeout(rolarTimer)
   // no celular o menu fica lá embaixo, então sobe a página pra pessoa ver ele andando
   if (palco.value && palco.value.getBoundingClientRect().top < -40) window.scrollTo({ top: 0, behavior: 'smooth' })
   sala.value?.irAoAparelho(id)
 }
 
-// em tela baixa o painel pode estar todo fora da tela quando ele chega, aí desce até o começo da seção
+// no celular o painel fica embaixo da sala, então quando ele chega a página desce sozinha até a seção
+// o tempinho é pra dar pra ver ele parando no aparelho antes de rolar
+let rolarTimer = 0
 function mostrarPainel() {
-  const el = terminal.value?.$el as HTMLElement | undefined
-  if (el && el.getBoundingClientRect().top > innerHeight - 120) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  clearTimeout(rolarTimer)
+  rolarTimer = window.setTimeout(() => {
+    const el = terminal.value?.$el as HTMLElement | undefined
+    const sala = palco.value?.getBoundingClientRect()
+    // no computador os dois ficam lado a lado e não tem pra onde rolar
+    if (!el || !sala || el.getBoundingClientRect().top < sala.bottom - 4) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, 450)
 }
 
 // direcional da tela: dá pra segurar, e no celular dá pra apertar dois juntos pra ir na diagonal
