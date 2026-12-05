@@ -50,3 +50,9 @@ body {
   line-height: 1.4;
   -webkit-font-smoothing: none;
 }
+
+/* quem navega pelo teclado precisa ver onde tá: contorno amarelo quadrado em tudo que dá pra focar */
+:focus-visible {
+  outline: 2px solid var(--second);
+  outline-offset: 2px;
+}
