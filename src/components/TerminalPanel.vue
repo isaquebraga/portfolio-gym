@@ -37,6 +37,8 @@ const atual = computed(() => aparelhos.value.find((a) => a.id === props.painel))
         <h2>{{ atual.secao.toUpperCase() }}</h2>
         <p class="frase">{{ atual.frase }}</p>
 
+        <img v-if="atual.foto" :src="atual.foto.src" :alt="atual.foto.alt" class="foto" width="144" height="144" />
+
         <p v-for="t in atual.texto" :key="t" class="txt">{{ t }}</p>
 
         <article v-for="(p, i) in atual.projetos" :key="p.nome" class="card">
@@ -170,6 +172,14 @@ h2 {
 }
 .txt {
   margin-bottom: 10px;
+}
+/* a foto tem 72px e aparece no dobro, com moldura laranja e sombra dura igual as placas do jogo */
+.foto {
+  display: block;
+  image-rendering: pixelated;
+  border: 3px solid var(--accent);
+  box-shadow: 5px 5px 0 #0b0908;
+  margin: 2px 0 16px;
 }
 
 .card {

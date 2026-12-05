@@ -2,6 +2,7 @@
 // o texto vem do meu currículo, resumido (sem telefone). a versão em inglês fica em aparelhos.en.ts
 
 import type { IconePixel } from './iconesPixel'
+import fotoSrc from '../assets/foto/eu.png'
 
 export interface Link {
   label: string
@@ -42,6 +43,8 @@ export interface Aparelho {
   // cursos complementares por categoria, ficam num bloco separado da linha do tempo
   cursos?: Grupo[]
   links?: Link[]
+  // foto pixelada que aparece no sobre mim
+  foto?: { src: string; alt: string }
 }
 
 export const aparelhosPt: Aparelho[] = [
@@ -50,6 +53,7 @@ export const aparelhosPt: Aparelho[] = [
     nome: 'SACO',
     secao: 'Sobre mim',
     frase: 'quem tá treinando aqui',
+    foto: { src: fotoSrc, alt: 'Foto do Isaque sorrindo, de óculos e barba' },
     texto: [
       'Prazer, eu sou o Isaque! Sou desenvolvedor full stack aqui de Maceió.',
       'Gosto de construir aplicações completas, do banco de dados até a tela, e a parte das telas é a que mais me diverte. No dia a dia trabalho principalmente com Laravel e Vue.',
