@@ -16,6 +16,7 @@ watch(
   () => props.pronto,
   (p) => {
     if (!p) return
+    inicioTreino = performance.now()
     liberarMusica()
     // abriu com #projetos (ou outro aparelho) no link, então ele já vai andando pra lá
     seguirLink()
@@ -30,6 +31,14 @@ const toast = ref('')
 const campeao = ref(false)
 let toastTimer = 0
 let campeaoTimer = 0
+// o cronômetro do treino começa quando a intro some e para no último aparelho
+let inicioTreino = 0
+const tempoTreino = ref('')
+
+function formatarTempo(ms: number) {
+  const s = Math.round(ms / 1000)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
 
 const total = aparelhos.value.length
 // depois do treino completo, fora dos aparelhos o painel mostra o contato em vez das boas-vindas
@@ -59,6 +68,7 @@ function avisar(msg: string) {
 }
 
 function comemorar() {
+  tempoTreino.value = formatarTempo(performance.now() - inicioTreino)
   campeao.value = true
   somConcluido()
   // espera um pouquinho antes de deixar fechar, senão o mesmo clique que levou ele no aparelho já fecha
@@ -201,6 +211,7 @@ const setas: { label: string; d: Direcao }[] = [
             <img :src="beltIcon" alt="" />
             <strong>{{ ui.completo }}</strong>
             <span class="conta">{{ total }}/{{ total }} · {{ ui.campeao }}</span>
+            <span class="tempo">{{ ui.tempo(tempoTreino) }}</span>
             <p>{{ ui.campeaoTexto }}</p>
           </div>
         </div>
@@ -406,6 +417,13 @@ const setas: { label: string; d: Direcao }[] = [
 .placa .conta {
   font: 10px var(--font-title);
   color: var(--accent);
+}
+/* o tempo fica numa tarja amarela pra parecer placar de fliperama */
+.placa .tempo {
+  font: 10px var(--font-title);
+  color: var(--bg);
+  background: var(--second);
+  padding: 6px 8px;
 }
 .placa p {
   font-size: 22px;
