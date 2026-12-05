@@ -256,6 +256,16 @@ export function somTreino() {
   }
 }
 
+// soco no saco: um baque grave de couro com um estalo curtinho por cima
+export function somSoco() {
+  const c = pronto()
+  if (!c) return
+  const t = c.currentTime
+  nota(c, efeitos, 'sine', 160, t, 0.16, 0.8, 55)
+  chiado(c, efeitos, t, 0.09, 0.6, 'lowpass', 1200)
+  chiado(c, efeitos, t, 0.025, 0.25, 'bandpass', 3200)
+}
+
 // alongamento: um "fuuu" suave subindo quando os braços abrem e um mais baixinho descendo quando relaxa
 export function somAlongar(subindo: boolean) {
   const c = pronto()

@@ -16,6 +16,9 @@ export const textos = {
     baixarPdf: 'BAIXAR PDF',
     dica: 'setas ou WASD pra andar · clique num aparelho',
     salaAria: 'Sala da academia. Ande com as setas ou clique num aparelho.',
+    // plaquinha em cima do boneco nos aparelhos que dá pra usar
+    toque: 'TOQUE',
+    acoes: { soco: 'SOCAR', correr: 'CORRER' },
     andar: { cima: 'Andar pra cima', esq: 'Andar pra esquerda', dir: 'Andar pra direita', baixo: 'Andar pra baixo' } as Record<Direcao, string>,
     maisUm: (secao: string) => `+1 APARELHO · ${secao}`,
     completo: 'TREINO COMPLETO!',
@@ -52,6 +55,8 @@ export const textos = {
     baixarPdf: 'DOWNLOAD PDF',
     dica: 'arrows or WASD to walk · click a machine',
     salaAria: 'Gym room. Walk with the arrow keys or click a machine.',
+    toque: 'TAP',
+    acoes: { soco: 'PUNCH', correr: 'RUN' },
     andar: { cima: 'Walk up', esq: 'Walk left', dir: 'Walk right', baixo: 'Walk down' } as Record<Direcao, string>,
     maisUm: (secao: string) => `+1 MACHINE · ${secao}`,
     completo: 'WORKOUT COMPLETE!',

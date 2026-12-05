@@ -28,7 +28,30 @@ export const folha = {
     espera: 4000,
     intervalo: 9000,
   },
+  // golpe pra frente da folha lpc (ainda com a regata), vira o soco no saco
+  golpe: {
+    linhas: { cima: 12, esq: 13, baixo: 14, dir: 15 } as Record<Dir, number>,
+    quadros: 8,
+    tempo: 60,
+    // quadro em que o braço tá esticado, é quando o saco leva a pancada
+    impacto: 5,
+  },
 }
+
+// o que ele tá fazendo no aparelho agora: socando o saco ou correndo na esteira
+// ha é quanto tempo faz que começou
+export interface Acao {
+  tipo: 'soco' | 'correr'
+  ha: number
+}
+
+// dois jabs seguidos com uma pausinha entre eles
+export const SOCOS = 2
+export const INTERVALO_SOCO = 560
+export const DURACAO = { soco: SOCOS * INTERVALO_SOCO, correr: 3200 }
+
+// momento de cada pancada desde o começo do soco, usado pro saco balançar e pro som
+export const pancadas = Array.from({ length: SOCOS }, (_, i) => i * INTERVALO_SOCO + folha.golpe.impacto * folha.golpe.tempo)
 
 export interface EstadoBoneco {
   andando: boolean
@@ -38,6 +61,7 @@ export interface EstadoBoneco {
   // tempo desde que parou, pra saber quando alongar
   paradoHa: number
   dir: Dir
+  acao?: Acao
 }
 
 // quadro do alongamento agora, ou -1 se não é hora de alongar
@@ -56,6 +80,19 @@ export function quadroAlongando(paradoHa: number) {
 export function desenharFolha(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, e: EstadoBoneco) {
   const dx = x - folha.w / 2
   const dy = y - folha.h + folha.pe
+
+  if (e.acao?.tipo === 'soco') {
+    // cada jab roda os 8 quadros e segura o último até o próximo
+    const q = Math.min(Math.floor((e.acao.ha % INTERVALO_SOCO) / folha.golpe.tempo), folha.golpe.quadros - 1)
+    ctx.drawImage(img, q * folha.w, folha.golpe.linhas[e.dir] * folha.h, folha.w, folha.h, dx, dy, folha.w, folha.h)
+    return
+  }
+  if (e.acao?.tipo === 'correr') {
+    // na esteira é o passo normal, só que mais rápido
+    const coluna = 1 + (Math.floor(e.acao.ha / 50) % folha.passos)
+    ctx.drawImage(img, coluna * folha.w, folha.andar[e.dir] * folha.h, folha.w, folha.h, dx, dy, folha.w, folha.h)
+    return
+  }
 
   if (e.andando) {
     // 8 quadros de passo a cada ~2 tiles, fica com cara de passada normal

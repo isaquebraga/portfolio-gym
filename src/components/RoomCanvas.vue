@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   W,
   H,
+  acoes,
   andavel,
   aparelhoNoTile,
   caminho,
@@ -17,10 +18,11 @@ import {
   type AparelhoId,
   type Direcao,
   type Tile,
+  viradoPara,
 } from '../game/sala'
 import type { Lado } from '../game/boneco'
-import { quadroAlongando, type Dir } from '../game/folhaBoneco'
-import { somAlongar, somLetreiro, somPasso } from '../game/som'
+import { DURACAO, pancadas, quadroAlongando, type Acao, type Dir } from '../game/folhaBoneco'
+import { somAlongar, somLetreiro, somPasso, somSoco } from '../game/som'
 import { nomes, ui } from '../i18n'
 
 const props = defineProps<{ ativo: AparelhoId | null; vistos: AparelhoId[]; pronto: boolean }>()
@@ -54,6 +56,11 @@ let neonApagado = false
 let ultimaFalha = 0
 let ultimoAlonga = -1
 let raf = 0
+// soco no saco ou corrida na esteira acontecendo agora
+let acao: { tipo: Acao['tipo']; inicio: number } | null = null
+let ultimoSomAcao = -1
+// no celular a plaquinha fala em tocar em vez de apertar E
+const toque = matchMedia('(pointer: coarse)').matches
 let sprites = new Map<string, HTMLImageElement>()
 
 // direções seguradas agora (teclado e botões da tela juntos)
@@ -90,10 +97,25 @@ function parou() {
   }
   destino = null
   ondeEstou = aparelhoNoTile(...arredondar(pos))
+  // na primeira vez num aparelho que dá pra usar ele já mostra o que faz, depois é com E ou tocando
+  const primeiraVez = ondeEstou && !props.vistos.includes(ondeEstou)
   emit('chegou', ondeEstou)
+  if (primeiraVez) usar()
+}
+
+// usa o aparelho onde ele tá parado, se for um dos que têm animação
+function usar() {
+  if (!ondeEstou || anim || rota.length || seguradas.size) return false
+  const tipo = acoes[ondeEstou]
+  if (!tipo) return false
+  dir = viradoPara(ondeEstou)
+  acao = { tipo, inicio: performance.now() }
+  ultimoSomAcao = -1
+  return true
 }
 
 function irPara(alvo: Tile) {
+  acao = null
   mexeu = true
   entrando = false
   rota = caminho(pontoDePartida(), alvo)
@@ -121,6 +143,7 @@ watch(
 
 function segurar(d: Direcao) {
   seguradas.add(d)
+  acao = null
   mexeu = true
   entrando = false
   // teclado assume o controle e cancela o caminho do clique
@@ -162,6 +185,8 @@ function pontoNoCanvas(e: PointerEvent): Tile {
 function clicou(e: PointerEvent) {
   const [sx, sy] = pontoNoCanvas(e)
   const p = pecaNoPonto(sx, sy)
+  // clicar no aparelho em que ele já tá faz ele usar o aparelho de novo
+  if (p?.aparelho && p.aparelho === ondeEstou && usar()) return
   if (p?.aparelho) return irAoAparelho(p.aparelho)
   const [tx, ty] = telaParaTile(sx, sy)
   if (andavel(tx, ty)) irPara([tx, ty])
@@ -184,8 +209,14 @@ const teclas: Record<string, Direcao> = {
 const qualTecla = (e: KeyboardEvent) => teclas[e.key.length === 1 ? e.key.toLowerCase() : e.key]
 
 function apertou(e: KeyboardEvent) {
+  const alvo = e.target instanceof HTMLElement ? e.target : null
+  if (alvo?.closest('input, textarea')) return
+  // E ou espaço usam o aparelho. com botão ou link focado o espaço é dele, e só segura a tecla se usou mesmo,
+  // pra não travar a rolagem da página à toa
+  const usa = e.key === 'e' || e.key === 'E' || e.key === ' '
+  if (usa && !e.repeat && !alvo?.closest('button, a') && usar()) return e.preventDefault()
   const d = qualTecla(e)
-  if (!d || (e.target instanceof HTMLElement && e.target.closest('input, textarea'))) return
+  if (!d) return
   e.preventDefault()
   segurar(d)
 }
@@ -261,6 +292,18 @@ function loop(agora: number) {
   }
   neonApagado = apagado
 
+  // acabou o tempo da ação, ele volta a ficar parado no aparelho
+  if (acao && agora - acao.inicio > DURACAO[acao.tipo]) acao = null
+  const acaoAgora = acao ? { tipo: acao.tipo, ha: agora - acao.inicio } : undefined
+  if (acaoAgora) {
+    // som em cada pancada no saco, ou em cada pisada na esteira
+    const n = acaoAgora.tipo === 'soco' ? pancadas.filter((t) => acaoAgora.ha >= t).length - 1 : Math.floor(acaoAgora.ha / 200)
+    if (n !== ultimoSomAcao && n >= 0) acaoAgora.tipo === 'soco' ? somSoco() : somPasso()
+    ultimoSomAcao = n
+  }
+  const tipoAqui = ondeEstou ? acoes[ondeEstou] : undefined
+  const dica = tipoAqui && !acao && !andando ? `${toque ? ui.value.toque : 'E'}: ${ui.value.acoes[tipoAqui]}` : undefined
+
   // alongamento: sobe o som quando os braços abrem (quadro 4) e desce quando ele relaxa (quadro 6)
   const paradoHa = parouDesde ? agora - parouDesde : 0
   const alonga = andando ? -1 : quadroAlongando(paradoHa)
@@ -270,7 +313,8 @@ function loop(agora: number) {
   const ctx = canvas.value?.getContext('2d')
   if (ctx)
     desenhar(ctx, sprites, {
-      boneco: { x: bx, y: by, lado, dir, andando, andandoHa: andouDesde ? agora - andouDesde : 0, paradoHa, quadro, respira },
+      boneco: { x: bx, y: by, lado, dir, andando, andandoHa: andouDesde ? agora - andouDesde : 0, paradoHa, quadro, respira, acao: acaoAgora },
+      dica,
       ativo: props.ativo,
       hover: hover.value,
       vistos: props.vistos,

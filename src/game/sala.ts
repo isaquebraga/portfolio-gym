@@ -1,7 +1,7 @@
 // a sala da academia de garagem: tamanho do piso, onde fica cada coisa e como desenhar tudo no canvas
 import type { Aparelho } from '../data/aparelhos'
 import { desenharBoneco, type Lado } from './boneco'
-import { desenharFolha, folha, type Dir } from './folhaBoneco'
+import { desenharFolha, folha, pancadas, type Acao, type Dir } from './folhaBoneco'
 
 import benchSrc from '../assets/sprites/weight_bench.png'
 import treadSrc from '../assets/sprites/treadmill.png'
@@ -416,8 +416,48 @@ function etiqueta(ctx: Ctx, texto: string, cx: number, ty: number, estilo: 'ativ
   ctx.textAlign = 'left'
 }
 
+// aparelhos que dá pra usar de verdade e o que o boneco faz em cada um
+export const acoes: Partial<Record<AparelhoId, Acao['tipo']>> = { sobre: 'soco', carreira: 'correr' }
+
+// pra onde ele vira pra usar o aparelho, olhando do tile onde para até o aparelho
+// na esteira ele sobe e corre virado pro painel, que fica do lado de -x
+export function viradoPara(id: AparelhoId): Dir {
+  if (acoes[id] === 'correr') return 'esq'
+  const p = pecaDoAparelho(id)
+  const dx = p.x - p.usa![0]
+  const dy = p.y - p.usa![1]
+  const lateral = dx - dy
+  return lateral > 0 ? 'dir' : lateral < 0 ? 'esq' : dx + dy > 0 ? 'baixo' : 'cima'
+}
+
+// quanto o saco tá inclinado agora: cada pancada dá um empurrão que vai morrendo
+function balancoDoSaco(ha: number) {
+  let k = 0
+  for (const t of pancadas) {
+    const e = ha - t
+    if (e > 0) k += 0.16 * Math.exp(-e / 260) * Math.sin(e / 45)
+  }
+  return k
+}
+
+// plaquinha no chão embaixo dele dizendo como usar o aparelho
+function dicaDaAcao(ctx: Ctx, texto: string, cx: number, topo: number, agora: number) {
+  ctx.font = '6px "Press Start 2P"'
+  ctx.textAlign = 'center'
+  const w = ctx.measureText(texto).width + 8
+  // sobe e desce 1px pra chamar atenção
+  const y = Math.round(topo - 4 - (Math.floor(agora / 400) % 2))
+  ctx.fillStyle = '#ffd23f'
+  ctx.fillRect(Math.round(cx - w / 2), y - 9, Math.round(w), 11)
+  ctx.fillStyle = '#16110e'
+  ctx.fillText(texto, cx, y)
+  ctx.textAlign = 'left'
+}
+
 export interface Cena {
-  boneco: { x: number; y: number; lado: Lado; dir: Dir; andando: boolean; andandoHa: number; paradoHa: number; quadro: number; respira: number }
+  boneco: { x: number; y: number; lado: Lado; dir: Dir; andando: boolean; andandoHa: number; paradoHa: number; quadro: number; respira: number; acao?: Acao }
+  // texto da plaquinha de usar o aparelho, quando ele tá parado num que dá pra usar
+  dica?: string
   ativo: AparelhoId | null
   hover: AparelhoId | null
   vistos: AparelhoId[]
@@ -461,19 +501,28 @@ export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena:
       const visto = p.aparelho && cena.vistos.includes(p.aparelho)
       const src = visto && p.spriteVisto ? p.spriteVisto : p.sprite
       const img = src && sprites.get(src)
-      if (img) {
-        sombra(ctx, cx, fy - 2, img.width / 2.4, 9, 0.3)
-        ctx.drawImage(img, Math.round(cx - img.width / 2), Math.round(fy - (p.base ?? 56)))
-      }
+      if (!img) return
+      sombra(ctx, cx, fy - 2, img.width / 2.4, 9, 0.3)
+      const k = p.aparelho === 'sobre' && cena.boneco.acao?.tipo === 'soco' ? balancoDoSaco(cena.boneco.acao.ha) : 0
+      if (k) {
+        // inclina o saco a partir da base: quanto mais alto o pixel, mais ele vai pro lado
+        ctx.save()
+        ctx.translate(cx, fy)
+        ctx.transform(1, 0, -k, 1, 0, 0)
+        ctx.drawImage(img, Math.round(-img.width / 2), Math.round(-(p.base ?? 56)))
+        ctx.restore()
+      } else ctx.drawImage(img, Math.round(cx - img.width / 2), Math.round(fy - (p.base ?? 56)))
     },
   }))
   const b = cena.boneco
+  // correndo ele fica em cima da lona da esteira, que é um pouco mais alta que o chão
+  const esteira = b.acao?.tipo === 'correr' ? pecaDoAparelho('carreira') : null
+  const [bcx, bcy] = esteira ? iso(esteira.x, esteira.y) : iso(b.x, b.y)
+  const px = Math.round(bcx + (esteira ? 5 : 0))
+  const py = Math.round(bcy + TH / 2 - (esteira ? 8 : 0))
   itens.push({
-    prof: b.x + b.y + 0.1,
+    prof: esteira ? esteira.x + esteira.y + 0.2 : b.x + b.y + 0.1,
     desenha: () => {
-      const [cx, cy] = iso(b.x, b.y)
-      const px = Math.round(cx)
-      const py = Math.round(cy + TH / 2)
       // usa a folha de sprites se carregou, senão cai no boneco desenhado no código
       const img = sprites.get(folha.src)
       if (img?.naturalWidth) {
@@ -498,4 +547,7 @@ export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena:
     etiqueta(ctx, cena.nomes[p.aparelho], cx, ty, estilo)
     ctx.globalAlpha = 1
   }
+
+  // embaixo dos pés, porque em cima da cabeça ela brigava com o nome do aparelho
+  if (cena.dica) dicaDaAcao(ctx, cena.dica, px, py + 20, cena.agora)
 }
