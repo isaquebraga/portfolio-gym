@@ -148,6 +148,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', destravar)
   window.removeEventListener('keydown', destravar)
   window.removeEventListener('hashchange', seguirLink)
+  pararPeloDedo()
+  clearTimeout(rolarTimer)
   fecharCampeao()
 })
 
@@ -157,14 +159,73 @@ const terminal = ref<InstanceType<typeof TerminalPanel>>()
 // pelo menu o boneco vai andando até lá e a seção abre quando ele chega
 function escolher(id: AparelhoId) {
   clearTimeout(rolarTimer)
+  depoisDeRolar = null
   // no celular o menu fica lá embaixo, então sobe a página pra pessoa ver ele andando
-  if (palco.value && palco.value.getBoundingClientRect().top < -40) window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (palco.value && palco.value.getBoundingClientRect().top < -40) rolarAte(0)
   sala.value?.irAoAparelho(id)
 }
 
 // no celular o painel fica embaixo da sala, então quando ele chega a página desce sozinha até a seção
 // o tempinho é pra dar pra ver ele parando no aparelho antes de rolar
 let rolarTimer = 0
+
+// rolagem feita na mão porque a do navegador no celular é rápida e seca demais
+// essa acelera devagar, freia devagar e para na hora se a pessoa encostar na tela
+let rolagem = 0
+let rolando = false
+// rolagem que ficou esperando a atual terminar (a descida até o painel espera a subida)
+let depoisDeRolar: (() => void) | null = null
+let pausaTimer = 0
+const reduzirMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches
+const fimDaPagina = () => document.documentElement.scrollHeight - innerHeight
+
+function pararRolagem() {
+  cancelAnimationFrame(rolagem)
+  rolando = false
+  removeEventListener('touchstart', pararPeloDedo)
+  removeEventListener('wheel', pararPeloDedo)
+}
+// a pessoa mexeu na tela: para tudo e não rola mais nada sozinho
+function pararPeloDedo() {
+  depoisDeRolar = null
+  clearTimeout(pausaTimer)
+  pararRolagem()
+}
+
+function rolarAte(destino: number) {
+  pararRolagem()
+  clearTimeout(pausaTimer)
+  if (reduzirMovimento) return scrollTo(0, Math.min(destino, fimDaPagina()))
+  rolando = true
+  addEventListener('touchstart', pararPeloDedo, { passive: true })
+  addEventListener('wheel', pararPeloDedo, { passive: true })
+  // o ponto de partida é lido no primeiro quadro, porque o painel pode ter trocado de conteúdo
+  // e a página mudado de altura logo depois do toque
+  let de = 0
+  let distancia = 0
+  let duracao = 0
+  let inicio = 0
+  const passo = (agora: number) => {
+    if (!inicio) {
+      inicio = agora
+      de = scrollY
+      distancia = Math.min(destino, fimDaPagina()) - de
+      // distância maior demora um pouco mais, mas sem passar de 1 segundo
+      duracao = Math.min(1000, 550 + Math.abs(distancia) * 0.6)
+    }
+    const t = Math.abs(distancia) < 2 ? 1 : Math.min((agora - inicio) / duracao, 1)
+    // começa e termina devagar, rápido só no meio
+    const suave = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+    scrollTo(0, de + distancia * suave)
+    if (t < 1) return (rolagem = requestAnimationFrame(passo))
+    pararRolagem()
+    // tinha outra esperando: dá uma pausinha pra ver ele no aparelho e segue
+    const proxima = depoisDeRolar
+    depoisDeRolar = null
+    if (proxima) pausaTimer = window.setTimeout(proxima, 350)
+  }
+  rolagem = requestAnimationFrame(passo)
+}
 function mostrarPainel() {
   clearTimeout(rolarTimer)
   rolarTimer = window.setTimeout(() => {
@@ -172,7 +233,10 @@ function mostrarPainel() {
     const sala = palco.value?.getBoundingClientRect()
     // no computador os dois ficam lado a lado e não tem pra onde rolar
     if (!el || !sala || el.getBoundingClientRect().top < sala.bottom - 4) return
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const descer = () => rolarAte(scrollY + el.getBoundingClientRect().top)
+    // se ainda tá subindo pra mostrar ele andando, espera terminar em vez de cortar no meio
+    if (rolando) depoisDeRolar = descer
+    else descer()
   }, 450)
 }
 
