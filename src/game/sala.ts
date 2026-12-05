@@ -475,24 +475,72 @@ function balancoDoSaco(ha: number) {
   return k
 }
 
-// plaquinha no chão embaixo dele dizendo como usar o aparelho
-function dicaDaAcao(ctx: Ctx, texto: string, cx: number, topo: number, agora: number) {
-  ctx.font = '6px "Press Start 2P"'
-  ctx.textAlign = 'center'
-  const w = ctx.measureText(texto).width + 8
-  // sobe e desce 1px pra chamar atenção
-  const y = Math.round(topo - 4 - (Math.floor(agora / 400) % 2))
-  ctx.fillStyle = '#ffd23f'
-  ctx.fillRect(Math.round(cx - w / 2), y - 9, Math.round(w), 11)
+// cartinha saindo da portinha da caixa de correio, desenhada pixel a pixel (11 x 8)
+function carta(ctx: Ctx, x: number, y: number) {
   ctx.fillStyle = '#16110e'
-  ctx.fillText(texto, cx, y)
-  ctx.textAlign = 'left'
+  ctx.fillRect(x, y, 11, 8)
+  ctx.fillStyle = '#f2e6d6'
+  ctx.fillRect(x + 1, y + 1, 9, 6)
+  // aba do envelope em v
+  ctx.fillStyle = '#b09e8c'
+  for (let i = 1; i < 5; i++) {
+    ctx.fillRect(x + i, y + i, 1, 1)
+    ctx.fillRect(x + 10 - i, y + i, 1, 1)
+  }
+  // lacre vermelho
+  ctx.fillStyle = '#d8312b'
+  ctx.fillRect(x + 5, y + 4, 1, 2)
+}
+
+// quanto tempo a carta leva subindo e sumindo depois que ele pega
+export const CARTA_SAINDO = 700
+
+// plaquinha no chão embaixo dele dizendo como usar o aparelho
+// no computador vem uma teclinha desenhada com a letra, no celular só o texto
+export interface Dica {
+  tecla?: string
+  texto: string
+}
+
+// a fonte só fica nítida em múltiplo de 8px, por isso o texto é 8 e não menor
+function dicaDaAcao(ctx: Ctx, dica: Dica, cx: number, topo: number, agora: number) {
+  ctx.font = '8px "Press Start 2P"'
+  const larguraTexto = Math.round(ctx.measureText(dica.texto).width)
+  const TECLA = 13
+  const folga = 5
+  const w = folga * 2 + larguraTexto + (dica.tecla ? TECLA + 5 : 0)
+  const h = 19
+  // sobe e desce 1px pra chamar atenção
+  const x = Math.round(cx - w / 2)
+  const y = Math.round(topo - (Math.floor(agora / 400) % 2))
+
+  // caixa escura com borda amarela, igual o estilo das placas
+  ctx.fillStyle = 'rgba(22,17,14,.92)'
+  ctx.fillRect(x, y, w, h)
+  ctx.strokeStyle = '#ffd23f'
+  ctx.lineWidth = 1
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
+
+  let tx = x + folga
+  if (dica.tecla) {
+    // tecla de teclado: clarinha, com a borda de baixo mais grossa pra parecer que dá pra apertar
+    const ky = y + 3
+    ctx.fillStyle = '#8a7a6e'
+    ctx.fillRect(tx, ky, TECLA, TECLA)
+    ctx.fillStyle = '#f2e6d6'
+    ctx.fillRect(tx, ky, TECLA, TECLA - 2)
+    ctx.fillStyle = '#16110e'
+    ctx.fillText(dica.tecla, tx + 3, ky + 9)
+    tx += TECLA + 5
+  }
+  ctx.fillStyle = '#ffd23f'
+  ctx.fillText(dica.texto, tx, y + 13)
 }
 
 export interface Cena {
   boneco: { x: number; y: number; lado: Lado; dir: Dir; andando: boolean; andandoHa: number; paradoHa: number; quadro: number; respira: number; acao?: Acao }
   // texto da plaquinha de usar o aparelho, quando ele tá parado num que dá pra usar
-  dica?: string
+  dica?: Dica
   ativo: AparelhoId | null
   hover: AparelhoId | null
   vistos: AparelhoId[]
@@ -503,6 +551,8 @@ export interface Cena {
   // easter eggs: neon piscando na festa do código secreto e o alvo no lugar do pôster
   festa?: boolean
   alvo?: boolean
+  // tempo desde que ele pegou a carta do correio, pra animação dela saindo
+  cartaHa?: number
 }
 
 export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena: Cena) {
@@ -550,6 +600,19 @@ export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena:
         ctx.drawImage(img, Math.round(-img.width / 2), Math.round(-(p.base ?? 56)))
         ctx.restore()
       } else ctx.drawImage(img, Math.round(cx - img.width / 2), Math.round(fy - (p.base ?? 56)))
+
+      // a caixa de correio tem uma carta esperando até ele ver o contato, aí ela sobe e some
+      if (p.aparelho === 'contato') {
+        const x = Math.round(cx - img.width / 2) + 8
+        const y = Math.round(fy - (p.base ?? 56)) + 25
+        if (!visto) carta(ctx, x, y - (Math.floor(cena.agora / 600) % 2))
+        else if (cena.cartaHa !== undefined && cena.cartaHa < CARTA_SAINDO) {
+          const t = cena.cartaHa / CARTA_SAINDO
+          ctx.globalAlpha = 1 - t
+          carta(ctx, x, Math.round(y - t * 22))
+          ctx.globalAlpha = 1
+        }
+      }
     },
   }))
   const b = cena.boneco
@@ -587,5 +650,5 @@ export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena:
   }
 
   // embaixo dos pés, porque em cima da cabeça ela brigava com o nome do aparelho
-  if (cena.dica) dicaDaAcao(ctx, cena.dica, px, py + 20, cena.agora)
+  if (cena.dica) dicaDaAcao(ctx, cena.dica, px, py + 8, cena.agora)
 }

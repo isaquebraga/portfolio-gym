@@ -68,6 +68,14 @@ let festaDesde = -Infinity
 let cliquesPoster = 0
 let ultimoCliquePoster = 0
 let alvoAte = 0
+// quando ele pega a carta do correio, pra animação dela saindo
+let cartaPegaEm = -Infinity
+watch(
+  () => props.vistos.includes('contato'),
+  (viu, antes) => {
+    if (viu && !antes) cartaPegaEm = performance.now()
+  },
+)
 // no celular a plaquinha fala em tocar em vez de apertar E
 const toque = matchMedia('(pointer: coarse)').matches
 let sprites = new Map<string, HTMLImageElement>()
@@ -338,7 +346,12 @@ function loop(agora: number) {
     ultimoSomAcao = n
   }
   const tipoAqui = ondeEstou ? acoes[ondeEstou] : undefined
-  const dica = tipoAqui && !acao && !andando ? `${toque ? ui.value.toque : 'E'}: ${ui.value.acoes[tipoAqui]}` : undefined
+  const dica =
+    tipoAqui && !acao && !andando
+      ? toque
+        ? { texto: ui.value.toqueAcao(ui.value.acoes[tipoAqui]) }
+        : { tecla: 'E', texto: ui.value.acoes[tipoAqui] }
+      : undefined
 
   // alongamento: sobe o som quando os braços abrem (quadro 4) e desce quando ele relaxa (quadro 6)
   // na festa ele faz o alongamento completo na hora, onde estiver
@@ -355,6 +368,7 @@ function loop(agora: number) {
       dica,
       festa,
       alvo: agora < alvoAte,
+      cartaHa: agora - cartaPegaEm,
       ativo: props.ativo,
       hover: hover.value,
       vistos: props.vistos,

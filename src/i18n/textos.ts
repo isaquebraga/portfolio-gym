@@ -17,7 +17,7 @@ export const textos = {
     dica: 'setas ou WASD pra andar · clique num aparelho',
     salaAria: 'Sala da academia. Ande com as setas ou clique num aparelho.',
     // plaquinha em cima do boneco nos aparelhos que dá pra usar
-    toque: 'TOQUE',
+    toqueAcao: (a: string) => `TOQUE PRA ${a}`,
     acoes: { soco: 'SOCAR', correr: 'CORRER' },
     segredos: { konami: '+30 VIDAS', headshot: 'HEADSHOT!' },
     bemVindo: 'BEM-VINDO DE VOLTA!',
@@ -59,7 +59,7 @@ export const textos = {
     baixarPdf: 'DOWNLOAD PDF',
     dica: 'arrows or WASD to walk · click a machine',
     salaAria: 'Gym room. Walk with the arrow keys or click a machine.',
-    toque: 'TAP',
+    toqueAcao: (a: string) => `TAP TO ${a}`,
     acoes: { soco: 'PUNCH', correr: 'RUN' },
     segredos: { konami: '+30 LIVES', headshot: 'HEADSHOT!' },
     bemVindo: 'WELCOME BACK!',
