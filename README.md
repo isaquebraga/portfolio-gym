@@ -13,14 +13,6 @@ Cada aparelho guarda uma parte do meu currículo. É só andar até ele.</p>
   <img src="https://img.shields.io/badge/Vercel-16110e?style=for-the-badge&logo=vercel&logoColor=ff8c2a" alt="Vercel" />
 </p>
 
-<h3>
-  <a href="https://isaquebraga.vercel.app">▶ Jogar agora</a>
-  &nbsp;·&nbsp;
-  <a href="https://isaquebraga.vercel.app/isaque-braga-curriculo.pdf">Currículo em PDF</a>
-  &nbsp;·&nbsp;
-  <a href="https://linkedin.com/in/isaque-braga">LinkedIn</a>
-</h3>
-
 </div>
 
 <br />
