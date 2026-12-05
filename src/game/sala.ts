@@ -425,30 +425,33 @@ function piso(ctx: Ctx) {
 }
 
 function etiqueta(ctx: Ctx, texto: string, cx: number, ty: number, estilo: 'ativo' | 'hover' | 'visto' | 'normal') {
-  ctx.font = '7px "Press Start 2P"'
-  ctx.textAlign = 'center'
-  const w = ctx.measureText(texto).width + 10
+  // 8px é o tamanho em que essa fonte fica nítida, e tudo arredondado pra cair em pixel inteiro
+  ctx.font = '8px "Press Start 2P"'
+  const larguraTexto = Math.round(ctx.measureText(texto).width)
+  const w = larguraTexto + 10
+  const x = Math.round(cx - w / 2)
+  const y = Math.round(ty)
   if (estilo === 'ativo') {
     ctx.fillStyle = '#ff8c2a'
-    ctx.fillRect(cx - w / 2, ty - 10, w, 13)
+    ctx.fillRect(x, y - 10, w, 13)
     ctx.beginPath()
-    ctx.moveTo(cx - 4, ty + 3)
-    ctx.lineTo(cx + 4, ty + 3)
-    ctx.lineTo(cx, ty + 7)
+    ctx.moveTo(Math.round(cx) - 4, y + 3)
+    ctx.lineTo(Math.round(cx) + 4, y + 3)
+    ctx.lineTo(Math.round(cx), y + 7)
     ctx.fill()
     ctx.fillStyle = '#16110e'
   } else {
     ctx.fillStyle = 'rgba(22,17,14,.85)'
-    ctx.fillRect(cx - w / 2, ty - 10, w, 13)
+    ctx.fillRect(x, y - 10, w, 13)
     if (estilo === 'hover') {
       ctx.strokeStyle = '#ff8c2a'
-      ctx.strokeRect(cx - w / 2 + 0.5, ty - 9.5, w - 1, 12)
+      ctx.lineWidth = 1
+      ctx.strokeRect(x + 0.5, y - 9.5, w - 1, 12)
     }
     ctx.fillStyle = estilo === 'visto' ? '#ffd23f' : estilo === 'hover' ? '#ff8c2a' : 'rgba(242,230,214,.75)'
   }
-  // a letra dessa fonte fica entre 8px e 1px acima da base, então desce 1 pra sobrar 3px em cima e embaixo
-  ctx.fillText(texto, cx, ty + 1)
-  ctx.textAlign = 'left'
+  // em 8px a letra ocupa as 7 linhas logo acima da base, então com a base em y+1 sobram 3px em cima e embaixo
+  ctx.fillText(texto, x + 5, y + 1)
 }
 
 // aparelhos que dá pra usar de verdade e o que o boneco faz em cada um
