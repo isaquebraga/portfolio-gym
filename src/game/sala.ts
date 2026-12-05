@@ -606,7 +606,7 @@ export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena:
       // a carta fica saindo do vão da portinha até ele ver o contato
       // ela mexe 1px pra fora e pra dentro, e quando ele pega desliza pra fora sumindo
       if (p.aparelho === 'contato') {
-        const x = Math.round(cx - img.width / 2) + 7
+        const x = Math.round(cx - img.width / 2) + 10
         const y = Math.round(fy - (p.base ?? 56)) + 32
         if (!visto) carta(ctx, x - (Math.floor(cena.agora / 600) % 2), y)
         else if (pegando) {
