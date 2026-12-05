@@ -11,13 +11,16 @@ import flagUs from '../assets/flags/us.png'
 
 // fica true quando a intro termina, aí o boneco entra na garagem e a música começa
 const props = defineProps<{ pronto: boolean }>()
+const sala = ref<InstanceType<typeof RoomCanvas>>()
 watch(
   () => props.pronto,
-  (p) => p && liberarMusica(),
-  { immediate: true },
+  (p) => {
+    if (!p) return
+    liberarMusica()
+    // abriu com #projetos (ou outro aparelho) no link, então ele já vai andando pra lá
+    seguirLink()
+  },
 )
-
-const sala = ref<InstanceType<typeof RoomCanvas>>()
 // aparelho onde o boneco tá agora, acende na sala e abre a seção no painel
 // fora de qualquer aparelho o painel volta pro texto de boas-vindas
 const ativo = ref<AparelhoId | null>(null)
@@ -73,8 +76,37 @@ function fecharCampeao() {
   window.removeEventListener('keydown', fecharCampeao)
 }
 
+// endereço de cada aparelho no link, cada idioma com o seu, mas os dois funcionam em qualquer um
+const enderecos: Record<Idioma, Record<AparelhoId, string>> = {
+  pt: { projetos: 'projetos', carreira: 'carreira', educacao: 'educacao', habilidades: 'habilidades', sobre: 'sobre', contato: 'contato' },
+  en: { projetos: 'projects', carreira: 'career', educacao: 'education', habilidades: 'skills', sobre: 'about', contato: 'contact' },
+}
+
+function aparelhoDoLink(): AparelhoId | null {
+  const h = decodeURIComponent(location.hash.slice(1)).toLowerCase()
+  for (const i of idiomas) {
+    const achou = Object.entries(enderecos[i]).find(([, e]) => e === h)
+    if (achou) return achou[0] as AparelhoId
+  }
+  return null
+}
+
+function seguirLink() {
+  const id = aparelhoDoLink()
+  if (id && id !== ativo.value) sala.value?.irAoAparelho(id)
+}
+
+// a barra de endereço acompanha onde ele tá, assim dá pra copiar e mandar o link da seção
+// replaceState não cria entrada no histórico, senão o voltar do navegador ficaria passeando pela sala
+function atualizarLink(id: AparelhoId | null) {
+  const hash = id ? `#${enderecos[idioma.value][id]}` : ''
+  if (location.hash !== hash) history.replaceState(null, '', `${location.pathname}${location.search}${hash}`)
+}
+watch(idioma, () => atualizarLink(ativo.value))
+
 function chegou(id: AparelhoId | null) {
   ativo.value = id
+  atualizarLink(id)
   if (!id) return
   somTreino()
   mostrar(id)
@@ -84,10 +116,13 @@ function chegou(id: AparelhoId | null) {
 onMounted(() => {
   window.addEventListener('pointerdown', destravar)
   window.addEventListener('keydown', destravar)
+  // colar outro link com # na mesma aba também leva ele até lá
+  window.addEventListener('hashchange', seguirLink)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', destravar)
   window.removeEventListener('keydown', destravar)
+  window.removeEventListener('hashchange', seguirLink)
   fecharCampeao()
 })
 
