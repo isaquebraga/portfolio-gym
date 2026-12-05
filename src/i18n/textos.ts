@@ -14,7 +14,7 @@ export const textos = {
     treinoAria: (n: number, total: number) => `Treino do dia: ${n} de ${total}`,
     verCurriculo: 'VER CURRÍCULO',
     baixarPdf: 'BAIXAR PDF',
-    dica: 'setas ou WASD pra andar · clique num aparelho',
+    dica: 'setas ou WASD pra andar · clique num aparelho · E pra usar',
     salaAria: 'Sala da academia. Ande com as setas ou clique num aparelho.',
     // plaquinha em cima do boneco nos aparelhos que dá pra usar
     toqueAcao: (a: string) => `TOQUE PRA ${a}`,
@@ -57,7 +57,7 @@ export const textos = {
     treinoAria: (n: number, total: number) => `Daily workout: ${n} of ${total}`,
     verCurriculo: 'VIEW RESUME',
     baixarPdf: 'DOWNLOAD PDF',
-    dica: 'arrows or WASD to walk · click a machine',
+    dica: 'arrows or WASD to walk · click a machine · E to use it',
     salaAria: 'Gym room. Walk with the arrow keys or click a machine.',
     toqueAcao: (a: string) => `TAP TO ${a}`,
     acoes: { soco: 'PUNCH', correr: 'RUN' },
