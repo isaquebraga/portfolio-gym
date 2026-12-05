@@ -4,5 +4,9 @@ import '@fontsource/press-start-2p/400.css'
 import '@fontsource/vt323/400.css'
 import './style.css'
 import App from './App.vue'
+import { inject } from '@vercel/analytics'
+
+// contagem de visitas da vercel, sem cookie. no npm run dev ela só finge e não manda nada
+inject({ debug: false })
 
 createApp(App).mount('#app')

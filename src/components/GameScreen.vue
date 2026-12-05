@@ -6,6 +6,7 @@ import { aparelhos, escolherIdioma, idioma, idiomas, textos, ui, type Idioma } f
 import type { AparelhoId, Direcao } from '../game/sala'
 import { alternarSom, destravar, liberarMusica, somConcluido, somLigado, somTreino } from '../game/som'
 import { lerVistos, salvarVistos, voltou } from '../game/progresso'
+import { track } from '@vercel/analytics'
 import beltIcon from '../assets/icons/championship_belt.png'
 import flagBr from '../assets/flags/br.png'
 import flagUs from '../assets/flags/us.png'
@@ -70,6 +71,8 @@ const bandeiras: Record<Idioma, string> = { pt: flagBr, en: flagUs }
 function mostrar(id: AparelhoId) {
   if (vistos.value.includes(id)) return
   vistos.value.push(id)
+  // pra saber quais seções as pessoas abrem de verdade
+  track('aparelho', { id })
   if (vistos.value.length === total) {
     toast.value = ''
     comemorar()
@@ -85,6 +88,11 @@ function avisar(msg: string, ms = 1800) {
   toastTimer = window.setTimeout(() => (toast.value = ''), ms)
 }
 
+function achouSegredo(tipo: 'konami' | 'headshot') {
+  avisar(ui.value.segredos[tipo])
+  track('segredo', { tipo })
+}
+
 // zera o treino pra fazer de novo, aí o cronômetro também começa do zero
 function recomecar() {
   // se ele tá parado num aparelho, esse já conta, senão teria que sair e voltar
@@ -96,6 +104,7 @@ function recomecar() {
 
 function comemorar() {
   tempoTreino.value = treinoDoZero ? formatarTempo(performance.now() - inicioTreino) : ''
+  track('treino completo', { tempo: tempoTreino.value || 'em mais de uma visita' })
   campeao.value = true
   somConcluido()
   // espera um pouquinho antes de deixar fechar, senão o mesmo clique que levou ele no aparelho já fecha
@@ -273,7 +282,7 @@ const setas: { label: string; d: Direcao }[] = [
 <template>
   <main class="game">
     <div ref="palco" class="stage">
-      <RoomCanvas ref="sala" :ativo="ativo" :vistos="vistos" :pronto="pronto" @chegou="chegou" @segredo="(t) => avisar(ui.segredos[t])" />
+      <RoomCanvas ref="sala" :ativo="ativo" :vistos="vistos" :pronto="pronto" @chegou="chegou" @segredo="achouSegredo" />
 
       <header class="hud">
         <h1 class="name">ISAQUE BRAGA</h1>
@@ -284,8 +293,8 @@ const setas: { label: string; d: Direcao }[] = [
         </div>
         <!-- atalho pra quem não quer jogar e só quer ler o currículo -->
         <div class="curriculo">
-          <a :href="curriculoPdf" target="_blank" rel="noopener">{{ ui.verCurriculo }}</a>
-          <a :href="curriculoPdf" download>{{ ui.baixarPdf }}</a>
+          <a :href="curriculoPdf" target="_blank" rel="noopener" @click="track('curriculo', { acao: 'ver', idioma })">{{ ui.verCurriculo }}</a>
+          <a :href="curriculoPdf" download @click="track('curriculo', { acao: 'baixar', idioma })">{{ ui.baixarPdf }}</a>
         </div>
       </header>
 
