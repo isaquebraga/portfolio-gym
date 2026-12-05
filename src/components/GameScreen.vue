@@ -20,6 +20,11 @@ watch(
     inicioTreino = performance.now()
     liberarMusica()
     if (voltou) avisar(ui.value.bemVindo, 2600)
+    // com o som desligado o botão pisca e mostra um balãozinho por uns segundos, pra ninguém ficar sem saber
+    if (!somLigado.value) {
+      convidarSom.value = true
+      convidarTimer = window.setTimeout(() => (convidarSom.value = false), 6000)
+    }
     // abriu com #projetos (ou outro aparelho) no link, então ele já vai andando pra lá
     seguirLink()
   },
@@ -31,6 +36,13 @@ const ativo = ref<AparelhoId | null>(null)
 const vistos = ref<AparelhoId[]>(lerVistos())
 watch(vistos, (v) => salvarVistos(v), { deep: true })
 const toast = ref('')
+const convidarSom = ref(false)
+let convidarTimer = 0
+function trocarSom() {
+  convidarSom.value = false
+  clearTimeout(convidarTimer)
+  alternarSom()
+}
 // painel grande no meio da sala quando ele termina todos os aparelhos
 const campeao = ref(false)
 let toastTimer = 0
@@ -159,6 +171,7 @@ onBeforeUnmount(() => {
   pararPeloDedo()
   clearTimeout(rolarTimer)
   fecharCampeao()
+  clearTimeout(convidarTimer)
 })
 
 const palco = ref<HTMLElement>()
@@ -280,11 +293,11 @@ const setas: { label: string; d: Direcao }[] = [
         <!-- liga e desliga música e efeitos juntos, a escolha fica salva -->
         <button
           class="som"
-          :class="{ on: somLigado }"
+          :class="{ on: somLigado, convida: convidarSom }"
           :aria-pressed="somLigado"
           :title="somLigado ? ui.desligarSom : ui.ligarSom"
           :aria-label="somLigado ? ui.desligarSom : ui.ligarSom"
-          @click="alternarSom"
+          @click="trocarSom"
         >
           <svg viewBox="0 0 11 8" aria-hidden="true">
             <path d="M0 2h2v4H0zM2 2h1v4H2zM3 1h1v6H3zM4 0h1v8H4z" />
@@ -292,6 +305,10 @@ const setas: { label: string; d: Direcao }[] = [
             <path v-else d="M6 2h1v1H6zM7 3h1v2H7zM8 2h1v1H8zM6 5h1v1H6zM8 5h1v1H8z" />
           </svg>
         </button>
+        <!-- balãozinho convidando a ligar o som, fica no grupo todo pra no celular caber embaixo das bandeiras -->
+        <Transition name="some">
+          <span v-if="convidarSom" class="convite" aria-hidden="true">{{ ui.convidarSom }}</span>
+        </Transition>
         <!-- troca de idioma, a bandeira em uso fica acesa -->
         <div class="idiomas" role="group" :aria-label="ui.idioma">
           <button
@@ -474,6 +491,56 @@ const setas: { label: string; d: Direcao }[] = [
   fill: var(--accent);
   opacity: 1;
 }
+/* convite pra ligar o som: a borda pisca em laranja e aparece um balãozinho embaixo */
+.som.convida {
+  animation: chama 0.5s steps(2, start) 6;
+}
+.som.convida svg {
+  fill: var(--accent);
+  opacity: 1;
+}
+@keyframes chama {
+  to {
+    border-color: var(--accent);
+  }
+}
+/* no computador o balão fica do lado esquerdo, embaixo é onde aparecem os avisos de +1 aparelho */
+.convite {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font: 8px var(--font-title);
+  color: var(--bg);
+  background: var(--accent);
+  padding: 6px 8px;
+  box-shadow: 3px 3px 0 #0b0908;
+  pointer-events: none;
+}
+/* setinha do balão apontando pro botão */
+.convite::before {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  margin-top: -5px;
+  border: 5px solid transparent;
+  border-left-color: var(--accent);
+}
+.some-enter-active,
+.some-leave-active {
+  transition: opacity 0.3s;
+}
+.some-enter-from,
+.some-leave-to {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .som.convida {
+    animation: none;
+  }
+}
 .idiomas button.on img,
 .idiomas button:hover img {
   opacity: 1;
@@ -654,6 +721,21 @@ const setas: { label: string; d: Direcao }[] = [
   }
   .cantos button {
     padding: 2px;
+  }
+  /* no celular do lado esquerdo ele cobriria o cargo, e os avisos ficam lá embaixo, então o balão desce */
+  .convite {
+    top: calc(100% + 8px);
+    left: 0;
+    right: auto;
+    transform: none;
+  }
+  .convite::before {
+    left: 10px;
+    top: auto;
+    bottom: 100%;
+    margin-top: 0;
+    border-left-color: transparent;
+    border-bottom-color: var(--accent);
   }
   .idiomas img,
   .som svg {
