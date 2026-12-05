@@ -217,6 +217,8 @@ function clicouNoPoster() {
 }
 
 function clicou(e: PointerEvent) {
+  // enquanto a intro tá na tela a sala não responde
+  if (!props.pronto) return
   const [sx, sy] = pontoNoCanvas(e)
   if (noPoster(sx, sy)) return clicouNoPoster()
   const p = pecaNoPonto(sx, sy)
@@ -244,6 +246,8 @@ const teclas: Record<string, Direcao> = {
 const qualTecla = (e: KeyboardEvent) => teclas[e.key.length === 1 ? e.key.toLowerCase() : e.key]
 
 function apertou(e: KeyboardEvent) {
+  // a tecla que a pessoa aperta pra passar da intro não pode mexer no boneco escondido atrás dela
+  if (!props.pronto) return
   const alvo = e.target instanceof HTMLElement ? e.target : null
   if (alvo?.closest('input, textarea')) return
   if (!e.repeat) {
