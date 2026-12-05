@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
           </h1>
           <p class="role">{{ ui.cargoCurto }}</p>
         </div>
-        <div class="counter" aria-hidden="true">{{ Math.max(progress, 1) }}%</div>
+        <div class="counter" aria-hidden="true">{{ progress }}%</div>
       </footer>
 
       <div class="bar" aria-hidden="true">
