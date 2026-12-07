@@ -7,6 +7,7 @@ import type { AparelhoId, Direcao } from '../game/sala'
 import { alternarSom, destravar, liberarMusica, somConcluido, somLigado, somTreino } from '../game/som'
 import { lerVistos, salvarVistos, voltou } from '../game/progresso'
 import { track } from '@vercel/analytics'
+import TextoPixel from './TextoPixel.vue'
 import beltIcon from '../assets/icons/championship_belt.png'
 import flagBr from '../assets/flags/br.png'
 import flagUs from '../assets/flags/us.png'
@@ -280,7 +281,7 @@ const setas: { label: string; d: Direcao }[] = [
         </div>
         <!-- atalho pra quem não quer jogar e só quer ler o currículo -->
         <div class="curriculo">
-          <a :href="curriculoPdf" target="_blank" rel="noopener" @click="track('curriculo', { acao: 'ver', idioma })">{{ ui.verCurriculo }}</a>
+          <a :href="curriculoPdf" target="_blank" rel="noopener" @click="track('curriculo', { acao: 'ver', idioma })"><TextoPixel :texto="ui.verCurriculo" /></a>
           <a :href="curriculoPdf" download @click="track('curriculo', { acao: 'baixar', idioma })">{{ ui.baixarPdf }}</a>
         </div>
       </header>
@@ -318,7 +319,7 @@ const setas: { label: string; d: Direcao }[] = [
       </div>
 
       <Transition name="toast">
-        <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+        <div v-if="toast" class="toast" role="status"><TextoPixel :texto="toast" /></div>
       </Transition>
 
       <!-- treino completo: o fundo escurece e o cinturão aparece grande no meio da sala -->

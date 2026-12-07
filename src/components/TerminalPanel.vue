@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { aparelhos, idioma, ui } from '../i18n'
 import PixelIcon from './PixelIcon.vue'
+import TextoPixel from './TextoPixel.vue'
 import type { AparelhoId } from '../game/sala'
 
 import benchIcon from '../assets/icons/bench_press.png'
@@ -34,7 +35,7 @@ const atual = computed(() => aparelhos.value.find((a) => a.id === props.painel))
     <section :key="`${painel ?? 'inicio'}-${idioma}`" class="content" aria-live="polite">
       <template v-if="atual">
         <div class="kicker">{{ atual.nome }}</div>
-        <h2>{{ atual.secao.toUpperCase() }}</h2>
+        <h2><TextoPixel :texto="atual.secao.toUpperCase()" /></h2>
         <p class="frase">{{ atual.frase }}</p>
 
         <!-- ficha de jogador, tipo tela de escolher personagem -->
