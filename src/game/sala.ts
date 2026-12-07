@@ -11,6 +11,7 @@ import lockersSrc from '../assets/sprites/lockers.png'
 import plateSrc from '../assets/sprites/plate_tree.png'
 import duffelSrc from '../assets/sprites/duffel_bag.png'
 import luvasSrc from '../assets/sprites/luvas_chao.png'
+import yogaSrc from '../assets/sprites/yoga_mat.png'
 import posterSrc from '../assets/sprites/poster_runner.png'
 import correioAbertoSrc from '../assets/sprites/correio_aberto.png'
 import correioVazioSrc from '../assets/sprites/correio_vazio.png'
@@ -46,6 +47,8 @@ export interface Peca {
   base?: number
   // sprite de quando o boneco tá usando o aparelho: a caixa de correio fica fechada e abre quando ele chega
   spriteAtivo?: string
+  // empurra o desenho pro lado ao longo da parede da direita, em tiles, sem mudar o tile que ele ocupa
+  dx?: number
   // altura da placa com o nome, acima do pé (os aparelhos altos usam 70)
   placa?: number
   aparelho?: AparelhoId
@@ -53,16 +56,22 @@ export interface Peca {
   usa?: Tile
 }
 
-// organizado por zona: força na esquerda, cardio e boxe na direita
-// as anilhas da educação na frente, perto dos armários, e a caixa de correio do lado do portão
+// organizado por zona: força na esquerda e boxe na direita
+// a esteira e as anilhas ficam na frente, a caixa de correio do lado do portão
+// e a bolsa com os armários encostados na parede da direita, o armário no canto pra ter espaço de crescer
 export const pecas: Peca[] = [
   { x: 1, y: 2, sprite: rackSrc, aparelho: 'habilidades', usa: [2, 2] },
   { x: 1, y: 4, sprite: benchSrc, aparelho: 'projetos', usa: [2, 4] },
-  { x: 7, y: 1, sprite: treadSrc, aparelho: 'carreira', usa: [6, 1] },
+  { x: 1, y: 7, sprite: treadSrc, aparelho: 'carreira', usa: [2, 7] },
   { x: 6, y: 5, sprite: bagSrc, aparelho: 'sobre', usa: [5, 5] },
-  { x: 0, y: 7, sprite: lockersSrc },
+  // o armário do kit ficava pequeno perto do boneco, então o png ganhou 34 linhas repetidas no meio das portas
+  // e cada porta ficou 7px mais larga (o banco cresceu junto), sempre seguindo a diagonal da parede
+  // largo assim ele passava do fim da parede, por isso vai um pouco pra trás junto com a bolsa
+  { x: 7, y: 0, sprite: lockersSrc, base: 90, dx: -0.35 },
   { x: 3, y: 7, sprite: plateSrc, aparelho: 'educacao', usa: [3, 6] },
-  { x: 1, y: 7, sprite: duffelSrc, base: 25 },
+  { x: 6, y: 0, sprite: duffelSrc, base: 25, dx: -0.3 },
+  // tapetinho de yoga com uma garrafinha d'água do lado (no lugar do rolo do kit), é ali que ele se alonga antes de começar o treino
+  { x: 6, y: 2, sprite: yogaSrc, base: 39 },
   // par de luvas largado no tatame do lado do saco, as que ele calça pra socar
   { x: 7, y: 5, sprite: luvasSrc, base: 20 },
   { x: 1, y: 0, sprite: correioVazioSrc, spriteAtivo: correioAbertoSrc, aparelho: 'contato', usa: [1, 1], placa: 58 },
@@ -568,7 +577,7 @@ export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena:
   const itens: Item[] = pecas.map((p) => ({
     prof: p.x + p.y,
     desenha: () => {
-      const [cx, cy] = iso(p.x, p.y)
+      const [cx, cy] = iso(p.x + (p.dx ?? 0), p.y)
       const fy = cy + TH / 2
       const src = p.spriteAtivo && p.aparelho === cena.ativo ? p.spriteAtivo : p.sprite
       const img = src && sprites.get(src)
