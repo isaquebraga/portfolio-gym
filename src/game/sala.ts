@@ -12,7 +12,7 @@ import plateSrc from '../assets/sprites/plate_tree.png'
 import duffelSrc from '../assets/sprites/duffel_bag.png'
 import luvasSrc from '../assets/sprites/luvas_chao.png'
 import yogaSrc from '../assets/sprites/yoga_mat.png'
-import posterSrc from '../assets/sprites/poster_runner.png'
+import posterSrc from '../assets/sprites/quadro_bodybuilder.png'
 import correioAbertoSrc from '../assets/sprites/correio_aberto.png'
 import correioVazioSrc from '../assets/sprites/correio_vazio.png'
 
@@ -316,18 +316,19 @@ function letreiro(ctx: Ctx, agora: number, festa: boolean) {
   })
 }
 
-// pôster de corrida colado na parede da direita, em cima da esteira
+// foto antiga de bodybuilder fazendo duplo bíceps, pendurada na parede da esquerda do lado do letreiro pra dar inspiração
+// o quadro tem 40px de largura, então fica centralizado no espaço de 48 que o alvo do easter egg usa
 const POSTER = 48
 const cantoDoPoster = (): Tile => {
-  const p = iso(5.8, 0)
-  return [p[0], p[1] - 112]
+  const p = iso(0, 3.1)
+  return [p[0], p[1] - 108]
 }
 
-// o clique caiu no pôster? desfaz a inclinação da parede da direita (desce meio px a cada px pro lado)
+// o clique caiu no pôster? desfaz a inclinação da parede da esquerda (sobe meio px a cada px pro lado)
 export function noPoster(sx: number, sy: number) {
   const [x0, y0] = cantoDoPoster()
   const u = sx - x0
-  const v = sy - y0 - u / 2
+  const v = sy - y0 + u / 2
   return u >= 0 && u <= POSTER && v >= 0 && v <= POSTER
 }
 
@@ -355,7 +356,7 @@ function alvo(ctx: Ctx) {
 function poster(ctx: Ctx, sprites: Map<string, HTMLImageElement>, comAlvo: boolean) {
   const img = sprites.get(posterSrc)
   if (!img) return
-  naParede(ctx, 'dir', cantoDoPoster(), () => (comAlvo ? alvo(ctx) : ctx.drawImage(img, 0, 0)))
+  naParede(ctx, 'esq', cantoDoPoster(), () => (comAlvo ? alvo(ctx) : ctx.drawImage(img, (POSTER - img.width) / 2, 0)))
 }
 
 // tatame como uma placa de borracha um pouquinho alta, pra não parecer sombra
