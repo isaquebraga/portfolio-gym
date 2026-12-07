@@ -8,7 +8,15 @@ export const aparelhosEn: Aparelho[] = [
     nome: 'BAG',
     secao: 'About me',
     frase: "who's training here",
-    foto: { src: fotoSrc, alt: 'Photo of Isaque smiling, with glasses and a beard' },
+    perfil: {
+      foto: fotoSrc,
+      alt: 'Photo of Isaque smiling, with glasses and a beard',
+      stats: [
+        { rotulo: 'class', valor: 'Full Stack' },
+        { rotulo: 'base', valor: 'Maceió, Brazil' },
+        { rotulo: 'main', valor: 'Laravel + Vue' },
+      ],
+    },
     texto: [
       "Nice to meet you, I'm Isaque! I'm a full stack developer from Maceió, Brazil.",
       'I like building complete applications, from the database all the way to the screen, and the screens are the part I enjoy the most. Day to day I work mostly with Laravel and Vue.',

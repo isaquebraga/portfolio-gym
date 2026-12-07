@@ -37,7 +37,19 @@ const atual = computed(() => aparelhos.value.find((a) => a.id === props.painel))
         <h2>{{ atual.secao.toUpperCase() }}</h2>
         <p class="frase">{{ atual.frase }}</p>
 
-        <img v-if="atual.foto" :src="atual.foto.src" :alt="atual.foto.alt" class="foto" width="144" height="144" />
+        <!-- ficha de jogador, tipo tela de escolher personagem -->
+        <div v-if="atual.perfil" class="perfil">
+          <div class="moldura">
+            <img :src="atual.perfil.foto" :alt="atual.perfil.alt" width="112" height="112" />
+            <span class="p1">P1</span>
+          </div>
+          <dl>
+            <div v-for="st in atual.perfil.stats" :key="st.rotulo">
+              <dt>{{ st.rotulo }}</dt>
+              <dd>{{ st.valor }}</dd>
+            </div>
+          </dl>
+        </div>
 
         <p v-for="t in atual.texto" :key="t" class="txt">{{ t }}</p>
 
@@ -173,13 +185,53 @@ h2 {
 .txt {
   margin-bottom: 10px;
 }
-/* foto de verdade com moldura laranja e sombra dura igual as placas do jogo
-   o arquivo tem o dobro do tamanho pra ficar nítida em tela de celular */
-.foto {
+/* ficha do sobre mim: caixa escura igual aos cards, foto na esquerda e atributos na direita
+   o arquivo da foto tem mais que o dobro do tamanho pra ficar nítida em tela de celular */
+.perfil {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--bg);
+  border: 2px solid #3a2a1f;
+  box-shadow: 5px 5px 0 #0b0908;
+  padding: 12px;
+  margin: 2px 0 18px;
+}
+.moldura {
+  position: relative;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.moldura img {
   display: block;
   border: 3px solid var(--accent);
-  box-shadow: 5px 5px 0 #0b0908;
-  margin: 2px 0 16px;
+}
+/* seloizinho de player 1 no canto da foto */
+.p1 {
+  position: absolute;
+  left: -2px;
+  bottom: -8px;
+  background: var(--accent);
+  color: var(--bg);
+  font: 8px var(--font-title);
+  line-height: 1;
+  padding: 4px 5px;
+}
+.perfil dl {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.perfil dt {
+  font: 8px var(--font-title);
+  color: var(--second);
+  opacity: 0.8;
+  text-transform: uppercase;
+}
+.perfil dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  line-height: 1.1;
 }
 
 .card {

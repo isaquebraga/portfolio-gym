@@ -43,8 +43,8 @@ export interface Aparelho {
   // cursos complementares por categoria, ficam num bloco separado da linha do tempo
   cursos?: Grupo[]
   links?: Link[]
-  // foto que aparece no sobre mim
-  foto?: { src: string; alt: string }
+  // ficha de jogador do sobre mim, foto do lado e os atributos do outro
+  perfil?: { foto: string; alt: string; stats: { rotulo: string; valor: string }[] }
 }
 
 export const aparelhosPt: Aparelho[] = [
@@ -53,7 +53,15 @@ export const aparelhosPt: Aparelho[] = [
     nome: 'SACO',
     secao: 'Sobre mim',
     frase: 'quem tá treinando aqui',
-    foto: { src: fotoSrc, alt: 'Foto do Isaque sorrindo, de óculos e barba' },
+    perfil: {
+      foto: fotoSrc,
+      alt: 'Foto do Isaque sorrindo, de óculos e barba',
+      stats: [
+        { rotulo: 'classe', valor: 'Full Stack' },
+        { rotulo: 'base', valor: 'Maceió, AL' },
+        { rotulo: 'main', valor: 'Laravel + Vue' },
+      ],
+    },
     texto: [
       'Prazer, eu sou o Isaque! Sou desenvolvedor full stack aqui de Maceió.',
       'Gosto de construir aplicações completas, do banco de dados até a tela, e a parte das telas é a que mais me diverte. No dia a dia trabalho principalmente com Laravel e Vue.',
