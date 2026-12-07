@@ -118,7 +118,7 @@ export const aparelhosEn: Aparelho[] = [
     texto: ["Whether it's an opportunity, a project or a quick Valorant match, just hit me up. I'm always online."],
     links: [
       { label: 'isaquesouzabraga@gmail.com', href: 'mailto:isaquesouzabraga@gmail.com', icone: 'email' },
-      { label: 'linkedin.com/in/isaque-braga', href: 'https://linkedin.com/in/isaque-braga', icone: 'linkedin' },
+      { label: 'linkedin.com/in/isaquebraga', href: 'https://linkedin.com/in/isaquebraga', icone: 'linkedin' },
       { label: 'github.com/isaquebraga', href: 'https://github.com/isaquebraga', icone: 'github' },
       { label: 'instagram.com/isaquebrag', href: 'https://instagram.com/isaquebrag', icone: 'instagram' },
     ],
