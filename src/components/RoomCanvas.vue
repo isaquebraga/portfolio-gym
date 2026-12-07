@@ -68,14 +68,6 @@ let festaDesde = -Infinity
 let cliquesPoster = 0
 let ultimoCliquePoster = 0
 let alvoAte = 0
-// quando ele pega a carta do correio, pra animação dela saindo
-let cartaPegaEm = -Infinity
-watch(
-  () => props.vistos.includes('contato'),
-  (viu, antes) => {
-    if (viu && !antes) cartaPegaEm = performance.now()
-  },
-)
 // no celular a plaquinha fala em tocar em vez de apertar E
 // começa pelo jeito principal de usar o aparelho e depois segue o último que a pessoa usou,
 // assim notebook com tela de toque mostra o E pra quem tá no teclado
@@ -376,7 +368,6 @@ function loop(agora: number) {
       dica,
       festa,
       alvo: agora < alvoAte,
-      cartaHa: agora - cartaPegaEm,
       ativo: props.ativo,
       hover: hover.value,
       vistos: props.vistos,

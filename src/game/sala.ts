@@ -43,8 +43,8 @@ export interface Peca {
   sprite?: string
   // quantos px do topo do sprite até o pé dele (os de 64px pisam em 56)
   base?: number
-  // sprite de quando a seção já foi vista: a caixa de correio começa aberta com a carta e depois fecha
-  spriteVisto?: string
+  // sprite de quando o boneco tá usando o aparelho: a caixa de correio fica fechada e abre quando ele chega
+  spriteAtivo?: string
   // altura da placa com o nome, acima do pé (os aparelhos altos usam 70)
   placa?: number
   aparelho?: AparelhoId
@@ -62,7 +62,7 @@ export const pecas: Peca[] = [
   { x: 0, y: 7, sprite: lockersSrc },
   { x: 3, y: 7, sprite: plateSrc, aparelho: 'educacao', usa: [3, 6] },
   { x: 1, y: 7, sprite: duffelSrc, base: 25 },
-  { x: 1, y: 0, sprite: correioAbertoSrc, spriteVisto: correioVazioSrc, aparelho: 'contato', usa: [1, 1], placa: 58 },
+  { x: 1, y: 0, sprite: correioVazioSrc, spriteAtivo: correioAbertoSrc, aparelho: 'contato', usa: [1, 1], placa: 58 },
 ]
 
 // tatames de borracha embaixo da área de força e do saco (de x0,y0 até x1,y1, sem incluir o fim)
@@ -132,7 +132,7 @@ export function pecaNoPonto(sx: number, sy: number) {
 // ---- desenho ----
 
 export function carregarSprites() {
-  const srcs = [...new Set([...pecas.flatMap((p) => [p.sprite, p.spriteVisto]).filter(Boolean), posterSrc, folha.src])] as string[]
+  const srcs = [...new Set([...pecas.flatMap((p) => [p.sprite, p.spriteAtivo]).filter(Boolean), posterSrc, folha.src])] as string[]
   return Promise.all(
     srcs.map(
       (src) =>
@@ -478,26 +478,6 @@ function balancoDoSaco(ha: number) {
   return k
 }
 
-// cartinha saindo da portinha da caixa de correio, desenhada pixel a pixel (11 x 8)
-function carta(ctx: Ctx, x: number, y: number) {
-  ctx.fillStyle = '#16110e'
-  ctx.fillRect(x, y, 11, 8)
-  ctx.fillStyle = '#f2e6d6'
-  ctx.fillRect(x + 1, y + 1, 9, 6)
-  // aba do envelope em v
-  ctx.fillStyle = '#b09e8c'
-  for (let i = 1; i < 5; i++) {
-    ctx.fillRect(x + i, y + i, 1, 1)
-    ctx.fillRect(x + 10 - i, y + i, 1, 1)
-  }
-  // lacre vermelho
-  ctx.fillStyle = '#d8312b'
-  ctx.fillRect(x + 5, y + 4, 1, 2)
-}
-
-// quanto tempo a carta leva saindo da caixa depois que ele pega, aí a portinha fecha
-export const CARTA_SAINDO = 300
-
 // plaquinha no chão embaixo dele dizendo como usar o aparelho
 // no computador vem uma teclinha desenhada com a letra, no celular só o texto
 export interface Dica {
@@ -554,8 +534,6 @@ export interface Cena {
   // easter eggs: neon piscando na festa do código secreto e o alvo no lugar do pôster
   festa?: boolean
   alvo?: boolean
-  // tempo desde que ele pegou a carta do correio, pra animação dela saindo
-  cartaHa?: number
 }
 
 export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena: Cena) {
@@ -589,10 +567,7 @@ export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena:
     desenha: () => {
       const [cx, cy] = iso(p.x, p.y)
       const fy = cy + TH / 2
-      const visto = p.aparelho && cena.vistos.includes(p.aparelho)
-      // enquanto a carta tá saindo a caixa ainda fica aberta
-      const pegando = p.aparelho === 'contato' && visto && (cena.cartaHa ?? Infinity) < CARTA_SAINDO
-      const src = visto && p.spriteVisto && !pegando ? p.spriteVisto : p.sprite
+      const src = p.spriteAtivo && p.aparelho === cena.ativo ? p.spriteAtivo : p.sprite
       const img = src && sprites.get(src)
       if (!img) return
       sombra(ctx, cx, fy - 2, img.width / 2.4, 9, 0.3)
@@ -605,20 +580,6 @@ export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena:
         ctx.drawImage(img, Math.round(-img.width / 2), Math.round(-(p.base ?? 56)))
         ctx.restore()
       } else ctx.drawImage(img, Math.round(cx - img.width / 2), Math.round(fy - (p.base ?? 56)))
-
-      // a carta fica saindo do vão da portinha até ele ver o contato
-      // ela mexe 1px pra fora e pra dentro, e quando ele pega desliza pra fora sumindo
-      if (p.aparelho === 'contato') {
-        const x = Math.round(cx - img.width / 2) + 10
-        const y = Math.round(fy - (p.base ?? 56)) + 32
-        if (!visto) carta(ctx, x - (Math.floor(cena.agora / 600) % 2), y)
-        else if (pegando) {
-          const t = cena.cartaHa! / CARTA_SAINDO
-          ctx.globalAlpha = 1 - t
-          carta(ctx, Math.round(x - t * 6), Math.round(y + t * 3))
-          ctx.globalAlpha = 1
-        }
-      }
     },
   }))
   const b = cena.boneco
