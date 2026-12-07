@@ -99,6 +99,7 @@ export const aparelhosEn: Aparelho[] = [
         descricao:
           "A platform about Maceió's municipal taxes, with a public area and an admin panel. Laravel 12 back-end with login and three access levels, Vue 3 front-end and automated deploy with Docker.",
         tags: ['laravel', 'vue', 'sqlite', 'docker'],
+        demo: { label: 'see it live', href: 'https://sefaz-eh-massa.vercel.app' },
         link: { label: 'see on github', href: 'https://github.com/isaquebraga/sefaz-eh-massa' },
       },
       {

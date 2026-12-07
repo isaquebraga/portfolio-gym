@@ -14,6 +14,8 @@ export interface Projeto {
   nome: string
   descricao: string
   tags: string[]
+  // site no ar, aparece antes do link do github
+  demo?: Link
   link?: Link
 }
 
@@ -144,6 +146,7 @@ export const aparelhosPt: Aparelho[] = [
         descricao:
           'Plataforma sobre os impostos municipais de Maceió, com área pública e painel administrativo. Back-end em Laravel 12 com login e três perfis de acesso, front-end em Vue 3 e deploy automatizado com Docker.',
         tags: ['laravel', 'vue', 'sqlite', 'docker'],
+        demo: { label: 'ver no ar', href: 'https://sefaz-eh-massa.vercel.app' },
         link: { label: 'ver no github', href: 'https://github.com/isaquebraga/sefaz-eh-massa' },
       },
       {

@@ -61,7 +61,10 @@ const atual = computed(() => aparelhos.value.find((a) => a.id === props.painel))
           <div class="tags">
             <span v-for="t in p.tags" :key="t">{{ t }}</span>
           </div>
-          <a v-if="p.link" :href="p.link.href" target="_blank" rel="noopener" class="link">{{ p.link.label }} →</a>
+          <div class="card-links">
+            <a v-if="p.demo" :href="p.demo.href" target="_blank" rel="noopener" class="link">{{ p.demo.label }} →</a>
+            <a v-if="p.link" :href="p.link.href" target="_blank" rel="noopener" class="link">{{ p.link.label }} →</a>
+          </div>
         </article>
 
         <ol v-if="atual.etapas" class="timeline">
@@ -274,6 +277,11 @@ h3 {
   color: var(--second);
   display: inline-block;
   margin-top: 10px;
+}
+.card-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
 }
 .links {
   display: grid;
