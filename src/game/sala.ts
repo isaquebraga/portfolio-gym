@@ -10,6 +10,7 @@ import bagSrc from '../assets/sprites/punching_bag.png'
 import lockersSrc from '../assets/sprites/lockers.png'
 import plateSrc from '../assets/sprites/plate_tree.png'
 import duffelSrc from '../assets/sprites/duffel_bag.png'
+import luvasSrc from '../assets/sprites/luvas_chao.png'
 import posterSrc from '../assets/sprites/poster_runner.png'
 import correioAbertoSrc from '../assets/sprites/correio_aberto.png'
 import correioVazioSrc from '../assets/sprites/correio_vazio.png'
@@ -62,6 +63,8 @@ export const pecas: Peca[] = [
   { x: 0, y: 7, sprite: lockersSrc },
   { x: 3, y: 7, sprite: plateSrc, aparelho: 'educacao', usa: [3, 6] },
   { x: 1, y: 7, sprite: duffelSrc, base: 25 },
+  // par de luvas largado no tatame do lado do saco, as que ele calça pra socar
+  { x: 7, y: 5, sprite: luvasSrc, base: 20 },
   { x: 1, y: 0, sprite: correioVazioSrc, spriteAtivo: correioAbertoSrc, aparelho: 'contato', usa: [1, 1], placa: 58 },
 ]
 
@@ -570,6 +573,8 @@ export function desenhar(ctx: Ctx, sprites: Map<string, HTMLImageElement>, cena:
       const src = p.spriteAtivo && p.aparelho === cena.ativo ? p.spriteAtivo : p.sprite
       const img = src && sprites.get(src)
       if (!img) return
+      // enquanto ele soca as luvas tão na mão dele, então somem do chão
+      if (src === luvasSrc && cena.boneco.acao?.tipo === 'soco') return
       sombra(ctx, cx, fy - 2, img.width / 2.4, 9, 0.3)
       const k = p.aparelho === 'sobre' && cena.boneco.acao?.tipo === 'soco' ? balancoDoSaco(cena.boneco.acao.ha) : 0
       if (k) {

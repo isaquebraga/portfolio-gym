@@ -29,6 +29,7 @@ export const folha = {
     intervalo: 9000,
   },
   // golpe pra frente da folha lpc (ainda com a regata), vira o soco no saco
+  // na linha dele virado pra direita, que é como ele fica no saco, tem uma luva vermelha desenhada em cima de cada mão
   golpe: {
     linhas: { cima: 12, esq: 13, baixo: 14, dir: 15 } as Record<Dir, number>,
     quadros: 8,
