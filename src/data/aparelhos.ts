@@ -165,6 +165,7 @@ export const aparelhosPt: Aparelho[] = [
       { label: 'isaquesouzabraga@gmail.com', href: 'mailto:isaquesouzabraga@gmail.com', icone: 'email' },
       { label: 'linkedin.com/in/isaque-braga', href: 'https://linkedin.com/in/isaque-braga', icone: 'linkedin' },
       { label: 'github.com/isaquebraga', href: 'https://github.com/isaquebraga', icone: 'github' },
+      { label: 'instagram.com/isaquebrag', href: 'https://instagram.com/isaquebrag', icone: 'instagram' },
     ],
   },
 ]
