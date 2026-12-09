@@ -45,7 +45,7 @@ Conforme você visita os aparelhos, a barrinha de "treino do dia" vai enchendo. 
 | **Usar o aparelho** | <kbd>E</kbd> ou <kbd>espaço</kbd> | tocar de novo |
 | **Pular direto pra seção** | menu "ir para" no painel | menu "ir para" no painel |
 
-O saco de pancada e a esteira têm animação: o boneco soca o saco e corre na esteira. E tem uns segredos escondidos pela sala pra quem gosta de fuçar.
+O saco de pancada e a esteira têm animação: o boneco calça as luvas pra socar o saco e corre na esteira. E tem uns segredos escondidos pela sala pra quem gosta de fuçar.
 
 Cada seção também tem link próprio, então dá pra mandar alguém direto pros projetos com [isaquebraga.vercel.app/#projetos](https://isaquebraga.vercel.app/#projetos). Funciona com `#sobre`, `#educacao`, `#carreira`, `#habilidades`, `#projetos` e `#contato`, e com os nomes em inglês também.
 
@@ -66,9 +66,9 @@ A sala não usa nenhuma engine de jogo. É tudo desenhado num canvas 2D, em proj
 
 Algumas coisas que eu gostei de fazer:
 
-- **Sons gerados na hora** com a Web Audio API, no estilo chiptune. Não tem nenhum arquivo de áudio no projeto, e o som começa desligado.
+- **Sons gerados na hora** com a Web Audio API, no estilo chiptune. Não tem nenhum arquivo de áudio no projeto. O som já começa ligado, mas dá pra desligar no alto-falante lá em cima.
 - **Português e inglês**, trocando pela bandeira. O idioma do navegador decide qual aparece primeiro.
-- **Memória de treino.** O site lembra quais aparelhos você já visitou, e quem volta tem uma intro mais curta e um "bem-vindo de volta".
+- **Memória de treino.** O site lembra quais aparelhos você já visitou, e quem volta em menos de uma hora tem uma intro mais curta e um "bem-vindo de volta". Depois disso o treino zera.
 - **Prévia bonita do link** no LinkedIn e no WhatsApp, com título, descrição e imagem.
 - **Funciona sem JavaScript**, mostrando uma versão simples com contato e currículo.
 - **Acessível pelo teclado**, com foco visível nos botões e o menu como alternativa ao jogo.
